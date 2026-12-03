@@ -13,7 +13,7 @@ import { OptimizedImage } from "./UI";
 
 const HERO = {
   name: "Mehedi Robi",
-  role: "Software Engineer",
+  role: "Aspiring Software Engineer",
   summary: [
     "Software engineering-focused developer and Computer Science and Technology diploma graduate with hands-on experience building frontend and full-stack web applications. I focus on developing responsive interfaces, reliable REST APIs, and user-focused software.",
     "My experience includes reusable UI components, backend logic, database management, authentication, authorization, role-based access control, and CRUD operations. I value clean, maintainable code, performance, usability, and problem-solving while continuously improving my engineering skills.",
@@ -32,10 +32,9 @@ const HERO = {
   },
 
   // Profile image (PNG)
-  image: "/projects/optimized/Mehedi_Robi_Professional_Photo.png",
-
-  // No WebP srcSet because the current image is PNG.
-  imageSrcSet: undefined,
+  image: "/projects/optimized/mehedi-robi-professional-800.webp",
+  imageSrcSet:
+    "/projects/optimized/mehedi-robi-professional-480.webp 480w, /projects/optimized/mehedi-robi-professional-800.webp 800w",
 
   socials: [
     {
@@ -179,6 +178,8 @@ function ProfileImage() {
           <div className="aspect-square overflow-hidden rounded-full bg-surface">
             <OptimizedImage
               src={HERO.image}
+              srcSet={HERO.imageSrcSet}
+              sizes="(max-width: 640px) 224px, (max-width: 1024px) 256px, (max-width: 1280px) 320px, 352px"
               alt={`Portrait of ${HERO.name}`}
               width="800"
               height="800"
@@ -257,6 +258,13 @@ export default function Hero() {
                 className="mt-8 flex w-full flex-wrap items-center justify-center gap-x-6 gap-y-5 lg:justify-start"
               >
                 <div className="flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
+                  <a href="#projects" className={SECONDARY_BUTTON}>
+                    View Projects
+                    <HiOutlineArrowRight
+                      aria-hidden="true"
+                      className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-0.5 motion-reduce:group-hover:translate-x-0"
+                    />
+                  </a>
                   <a href="#contact" className={PRIMARY_BUTTON}>
                     <span
                       aria-hidden="true"

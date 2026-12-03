@@ -1,14 +1,24 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+
+import {
+  useCallback,
+  useEffect,
+  useId,
+  useRef,
+  useState,
+} from "react";
+
 import {
   AnimatePresence,
   MotionConfig,
   m,
   useReducedMotion,
 } from "framer-motion";
+
 import {
   FiBookOpen,
   FiCode,
   FiDownload,
+  FiFileText,
   FiFolder,
   FiHome,
   FiMail,
@@ -16,11 +26,10 @@ import {
   FiX,
 } from "react-icons/fi";
 
-// --------------------------------------------------
-// Config
-// --------------------------------------------------
+// ==================================================
+// Configuration
+// ==================================================
 
-// Keep in the same order the sections appear on the page.
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: FiHome },
   { id: "skills", label: "Skills", icon: FiCode },
@@ -29,195 +38,337 @@ const NAV_ITEMS = [
   { id: "contact", label: "Contact", icon: FiMail },
 ];
 
-const NAV_IDS = NAV_ITEMS.map(({ id }) => id);
+const NAV_IDS = NAV_ITEMS.map((item) => item.id);
 
-const RESUME_PATH = "/Mehedi_Robi_Resume.pdf";
-const RESUME_FILENAME = "Mehedi_Robi_Resume.pdf";
+const RESUME_PATH =
+  `${import.meta.env.BASE_URL}Mehedi_Hasan_Robi_Resume.pdf`;
 
-const HEADER_OFFSET = 84; // header height + breathing room
-const ACTIVE_LINE_OFFSET = 24; // how far below the header a section becomes "active"
-const SCROLL_SETTLE_MS = 150; // wait this long after the last scroll event
-const DESKTOP_QUERY = "(min-width: 1024px)"; // Tailwind `lg`
+const RESUME_FILENAME = "Mehedi_Hasan_Robi_Resume.pdf";
 
-// --------------------------------------------------
-// Shared styles
-// --------------------------------------------------
+const HEADER_OFFSET = 105;
+const DESKTOP_QUERY = "(min-width: 1024px)";
 
-// Symmetrical glass: no horizontal offset, so the left, middle and right pills
-// all get the same soft edge on both sides. Layers: hairline ring, tight
-// contact shadow, wide ambient shadow, top inner highlight.
-const GLASS =
-  "pointer-events-auto border border-white/50 bg-white/80 backdrop-blur-xl backdrop-saturate-150 " +
-  "shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_2px_8px_rgba(15,23,42,0.06),0_12px_32px_-8px_rgba(15,23,42,0.16),inset_0_1px_0_rgba(255,255,255,0.8)] " +
-  "dark:border-white/10 dark:bg-slate-900/75 " +
-  "dark:shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_8px_rgba(0,0,0,0.3),0_12px_32px_-8px_rgba(0,0,0,0.6),inset_0_1px_0_rgba(255,255,255,0.06)]";
+// ==================================================
+// Shared Styles
+// ==================================================
 
-const GLASS_HOVER =
-  "hover:border-accent/30 " +
-  "hover:shadow-[0_0_0_1px_rgba(15,23,42,0.05),0_4px_12px_rgba(15,23,42,0.08),0_16px_40px_-8px_rgba(15,23,42,0.2),inset_0_1px_0_rgba(255,255,255,0.9)] " +
-  "dark:hover:shadow-[0_0_0_1px_rgba(255,255,255,0.06),0_4px_12px_rgba(0,0,0,0.35),0_16px_40px_-8px_rgba(0,0,0,0.7),inset_0_1px_0_rgba(255,255,255,0.08)]";
+const GLASS = `
+  border border-white/[0.09]
+  bg-[#101827]/95
+  backdrop-blur-2xl
+  shadow-[0_8px_32px_rgba(0,0,0,0.35)]
+`;
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent";
+const FOCUS_RING = `
+  focus-visible:outline-none
+  focus-visible:ring-2
+  focus-visible:ring-blue-500
+  focus-visible:ring-offset-2
+  focus-visible:ring-offset-[#080d18]
+`;
 
-// --------------------------------------------------
-// Hook: active section tracking
-// --------------------------------------------------
+// ==================================================
+// Active Section Hook
+// ==================================================
 
-/**
- * Tracks which section is currently in view.
- * `activateSection(id)` sets the active item immediately and pauses scroll
- * tracking until the programmatic scroll settles, so the highlight doesn't
- * flicker through every section it passes.
- */
-function useActiveSection(ids) {
-  const [active, setActive] = useState(ids[0]);
-  const isLockedRef = useRef(false);
-  const releaseTimerRef = useRef(0);
+function useActiveSection() {
+  const [active, setActive] = useState("home");
 
-  const scheduleRelease = useCallback(() => {
-    window.clearTimeout(releaseTimerRef.current);
-    releaseTimerRef.current = window.setTimeout(() => {
-      isLockedRef.current = false;
-    }, SCROLL_SETTLE_MS);
+  const frameRef = useRef(null);
+  const navigationLockRef = useRef(false);
+  const releaseTimerRef = useRef(null);
+
+  const updateActiveSection = useCallback(() => {
+    const scrollY = window.scrollY;
+
+    const sections = NAV_IDS
+      .map((id) => {
+        const element = document.getElementById(id);
+
+        if (!element) return null;
+
+        const rect = element.getBoundingClientRect();
+
+        return {
+          id,
+          top: rect.top + scrollY,
+          bottom: rect.bottom + scrollY,
+        };
+      })
+      .filter(Boolean)
+      .sort((a, b) => a.top - b.top);
+
+    if (!sections.length) return;
+
+    const isAtBottom =
+      window.innerHeight + scrollY >=
+      document.documentElement.scrollHeight - 5;
+
+    if (isAtBottom) {
+      setActive(sections[sections.length - 1].id);
+      return;
+    }
+
+    const activationPoint = scrollY + HEADER_OFFSET + 5;
+
+    let current = sections[0].id;
+
+    for (const section of sections) {
+      if (section.top <= activationPoint) {
+        current = section.id;
+      } else {
+        break;
+      }
+    }
+
+    setActive(current);
   }, []);
 
-  const activateSection = useCallback(
-    (id) => {
-      isLockedRef.current = true;
-      setActive(id);
-      scheduleRelease(); // fallback in case no scroll happens
-    },
-    [scheduleRelease]
-  );
+  // Schedule active section calculation.
+  const scheduleUpdate = useCallback(() => {
+    if (navigationLockRef.current) return;
+
+    if (frameRef.current) return;
+
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = null;
+      updateActiveSection();
+    });
+  }, [updateActiveSection]);
+
+  // Immediately activate the selected navigation item.
+  const activateSection = useCallback((id) => {
+    window.clearTimeout(releaseTimerRef.current);
+
+    navigationLockRef.current = true;
+
+    setActive(id);
+  }, []);
+
+  // Release programmatic navigation lock after scrolling.
+  const releaseNavigationLock = useCallback(() => {
+    window.clearTimeout(releaseTimerRef.current);
+
+    navigationLockRef.current = false;
+
+    updateActiveSection();
+  }, [updateActiveSection]);
+
+  const finishNavigation = useCallback(() => {
+    window.clearTimeout(releaseTimerRef.current);
+
+    // Fallback for browsers without scrollend support.
+    releaseTimerRef.current = window.setTimeout(() => {
+      releaseNavigationLock();
+    }, 180);
+  }, [releaseNavigationLock]);
 
   useEffect(() => {
-    let frameId = 0;
-
-    const update = () => {
-      frameId = 0;
-
-      const scrollY = window.scrollY;
-
-      const sections = ids
-        .map((id) => {
-          const element = document.getElementById(id);
-          if (!element) return null;
-          return { id, top: element.getBoundingClientRect().top + scrollY };
-        })
-        .filter(Boolean)
-        .sort((a, b) => a.top - b.top);
-
-      if (!sections.length) return;
-
-      const isAtBottom =
-        window.innerHeight + scrollY >=
-        document.documentElement.scrollHeight - 2;
-
-      if (isAtBottom) {
-        setActive(sections[sections.length - 1].id);
-        return;
-      }
-
-      const threshold = scrollY + HEADER_OFFSET + ACTIVE_LINE_OFFSET;
-      let current = sections[0].id;
-
-      for (const section of sections) {
-        if (section.top <= threshold) current = section.id;
-        else break;
-      }
-
-      setActive(current);
-    };
-
     const handleScroll = () => {
-      if (isLockedRef.current) {
-        scheduleRelease(); // still scrolling programmatically
+      if (navigationLockRef.current) {
+        finishNavigation();
         return;
       }
-      if (!frameId) frameId = requestAnimationFrame(update);
+
+      scheduleUpdate();
     };
 
-    update();
+    const handleScrollEnd = () => {
+      if (navigationLockRef.current) {
+        releaseNavigationLock();
+      } else {
+        scheduleUpdate();
+      }
+    };
 
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll);
+    const handleResize = () => {
+      scheduleUpdate();
+    };
+
+    window.addEventListener("scroll", handleScroll, {
+      passive: true,
+    });
+
+    window.addEventListener("scrollend", handleScrollEnd);
+
+    window.addEventListener("resize", handleResize);
+
+    updateActiveSection();
 
     return () => {
       window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-      if (frameId) cancelAnimationFrame(frameId);
+      window.removeEventListener("scrollend", handleScrollEnd);
+      window.removeEventListener("resize", handleResize);
+
+      if (frameRef.current) {
+        cancelAnimationFrame(frameRef.current);
+      }
+
       window.clearTimeout(releaseTimerRef.current);
     };
-  }, [ids, scheduleRelease]);
+  }, [
+    finishNavigation,
+    releaseNavigationLock,
+    scheduleUpdate,
+    updateActiveSection,
+  ]);
 
-  return [active, activateSection];
+  return {
+    active,
+    activateSection,
+    updateActiveSection,
+  };
 }
 
-// --------------------------------------------------
-// Left: Brand
-// --------------------------------------------------
+// ==================================================
+// Brand
+// ==================================================
 
 function Brand({ onClick }) {
   return (
-    <a
-      href="#home"
+    <m.a
+      href="/"
       onClick={onClick}
       aria-label="Mehedi Robi - Home"
-      className={`group inline-flex h-12 items-center gap-2.5 justify-self-start rounded-full pl-2 pr-5 transition-[border-color,box-shadow] duration-300 ${GLASS} ${GLASS_HOVER} ${FOCUS_RING}`}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.97 }}
+      transition={{ duration: 0.25 }}
+      className={`
+        group pointer-events-auto
+        inline-flex h-12 items-center gap-3
+        rounded-full pr-3
+        ${FOCUS_RING}
+      `}
     >
       <span
-        aria-hidden="true"
-        className="grid h-8 w-8 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-bold tracking-wide text-white shadow-sm shadow-blue-600/30 transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100"
+        className="
+          grid h-10 w-10 shrink-0
+          place-items-center rounded-xl
+          border border-blue-400/20
+          bg-gradient-to-br
+          from-blue-500 via-blue-600 to-indigo-600
+          text-xs font-extrabold tracking-wider text-white
+          shadow-lg shadow-blue-500/20
+          transition-all duration-300
+          group-hover:scale-105
+          group-hover:shadow-blue-500/40
+        "
       >
         MR
       </span>
 
-      <span className="text-base font-bold tracking-tight text-strong">
-        Mehedi <span className="text-accent">Robi</span>
+      <span
+        className="
+          whitespace-nowrap text-[15px]
+          font-bold tracking-tight text-white
+          transition-colors duration-300
+          group-hover:text-blue-300
+        "
+      >
+        Mehedi{" "}
+        <span className="text-blue-400">Robi</span>
       </span>
-    </a>
+    </m.a>
   );
 }
 
-// --------------------------------------------------
-// Middle: Desktop navigation
-// --------------------------------------------------
+// ==================================================
+// Desktop Navigation Item
+// ==================================================
 
 function NavItem({ item, isActive, onClick }) {
   const Icon = item.icon;
 
   return (
-    <a
+    <m.a
       href={`#${item.id}`}
       onClick={(event) => onClick(event, item.id)}
       aria-current={isActive ? "location" : undefined}
-      className={`relative inline-flex h-10 items-center gap-2 rounded-full px-4 text-sm font-medium transition-colors duration-200 ${FOCUS_RING} focus-visible:ring-inset ${
-        isActive
-          ? "text-accent"
-          : "text-muted hover:bg-overlay/5 hover:text-strong"
-      }`}
+      whileHover={{ y: -2 }}
+      whileTap={{ scale: 0.95 }}
+      transition={{ duration: 0.2 }}
+      className={`
+        group relative inline-flex h-10
+        items-center gap-2 rounded-full
+        px-4 text-[13px] font-semibold
+        transition-colors duration-300
+        ${FOCUS_RING}
+        focus-visible:ring-offset-0
+        ${
+          isActive
+            ? "text-white"
+            : "text-slate-400 hover:text-white"
+        }
+      `}
     >
       {isActive && (
         <m.span
           layoutId="navbar-active"
           aria-hidden="true"
-          className="absolute inset-0 rounded-full bg-accent/10 ring-1 ring-inset ring-accent/20"
-          transition={{ type: "spring", stiffness: 400, damping: 32 }}
+          className="
+            absolute inset-0 rounded-full
+            border border-blue-400/20
+            bg-gradient-to-r
+            from-blue-500/20 to-indigo-500/15
+            shadow-[0_0_18px_rgba(59,130,246,0.12)]
+          "
+          transition={{
+            type: "spring",
+            stiffness: 400,
+            damping: 30,
+          }}
         />
       )}
 
-      <Icon aria-hidden="true" className="relative z-10 h-4 w-4" />
-      <span className="relative z-10">{item.label}</span>
-    </a>
+      <Icon
+        aria-hidden="true"
+        className={`
+          relative z-10 h-4 w-4
+          transition-all duration-300
+          group-hover:-translate-y-0.5
+          ${
+            isActive
+              ? "text-blue-400"
+              : "text-slate-500 group-hover:text-blue-400"
+          }
+        `}
+      />
+
+      <span className="relative z-10">
+        {item.label}
+      </span>
+
+      {isActive && (
+        <m.span
+          layoutId="navbar-dot"
+          aria-hidden="true"
+          className="
+            absolute bottom-1 left-1/2
+            h-1 w-1 -translate-x-1/2
+            rounded-full bg-blue-400
+          "
+        />
+      )}
+    </m.a>
   );
 }
+
+// ==================================================
+// Desktop Navigation
+// ==================================================
 
 function DesktopNavigation({ active, onClick }) {
   return (
     <nav
       aria-label="Primary navigation"
-      className={`hidden h-12 items-center rounded-full p-1 lg:flex ${GLASS}`}
+      className={`
+        pointer-events-auto hidden h-14
+        items-center rounded-full p-1.5
+        lg:flex ${GLASS}
+        transition-all duration-300
+        hover:border-blue-400/20
+        hover:shadow-[0_8px_35px_rgba(37,99,235,0.10)]
+      `}
     >
       <ul className="flex items-center gap-1">
         {NAV_ITEMS.map((item) => (
@@ -234,57 +385,100 @@ function DesktopNavigation({ active, onClick }) {
   );
 }
 
-// --------------------------------------------------
-// Right: Resume download
-// --------------------------------------------------
+// ==================================================
+// Resume Button
+// ==================================================
 
-// "header": icon-only below `sm`, labelled from `sm` up
-// "menu":   full-width labelled button inside the mobile panel
-//
-// Colors are explicit (not theme tokens) so the button stays vibrant in both
-// themes. Hover goes DEEPER and glows more; it never gets lighter.
 function ResumeButton({ variant = "header", onClick }) {
   const isMenu = variant === "menu";
 
   return (
-    <a
+    <m.a
       href={RESUME_PATH}
       download={RESUME_FILENAME}
       onClick={onClick}
-      className={`group pointer-events-auto relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full border border-white/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-sm font-semibold text-white shadow-[0_0_0_1px_rgba(37,99,235,0.15),0_6px_20px_-4px_rgba(37,99,235,0.55),inset_0_1px_0_rgba(255,255,255,0.25)] transition-[transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-[0_0_0_1px_rgba(37,99,235,0.25),0_12px_28px_-4px_rgba(37,99,235,0.65),inset_0_1px_0_rgba(255,255,255,0.3)] active:translate-y-0 active:scale-[0.98] motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500 focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950 ${
-        isMenu ? "w-full px-5" : "w-12 sm:w-auto sm:px-5"
-      }`}
+      aria-label="Download Resume PDF"
+      title="Download Resume PDF"
+      whileHover={{ y: -2, scale: 1.02 }}
+      whileTap={{ scale: 0.96 }}
+      transition={{ duration: 0.2 }}
+      className={`
+        group pointer-events-auto
+        relative inline-flex h-11
+        items-center justify-center gap-2
+        overflow-hidden rounded-full
+        border border-blue-400/20
+        bg-gradient-to-r from-blue-600 to-indigo-600
+        px-5 text-sm font-semibold text-white
+        shadow-lg shadow-blue-600/20
+        transition-all duration-300
+        hover:border-blue-300/40
+        hover:from-blue-500 hover:to-indigo-500
+        hover:shadow-xl hover:shadow-blue-600/30
+        ${FOCUS_RING}
+        ${
+          isMenu
+            ? "w-full"
+            : "w-11 px-0 sm:w-auto sm:px-5"
+        }
+      `}
     >
-      {/* Deeper gradient fades in on hover (opacity only, so no color banding or washed-out frames) */}
       <span
         aria-hidden="true"
-        className="absolute inset-0 bg-gradient-to-r from-blue-700 to-indigo-700 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+        className="
+          absolute inset-0
+          bg-gradient-to-r from-indigo-500 to-blue-500
+          opacity-0 transition-opacity duration-300
+          group-hover:opacity-100
+        "
       />
 
-      {/* Light sweep on hover */}
-      <span
-        aria-hidden="true"
-        className="pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 -skew-x-12 bg-gradient-to-r from-transparent via-white/25 to-transparent opacity-0 transition-[transform,opacity] duration-700 ease-out group-hover:translate-x-[450%] group-hover:opacity-100 motion-reduce:hidden"
-      />
+      {/* Resume document icon */}
+      <span className="relative z-10 inline-flex">
+        <FiFileText
+          aria-hidden="true"
+          className="
+            h-[17px] w-[17px]
+            transition-transform duration-300
+            group-hover:-translate-y-0.5
+          "
+        />
 
-      <FiDownload
-        aria-hidden="true"
-        className="relative z-10 h-4 w-4 transition-transform duration-300 group-hover:translate-y-0.5 motion-reduce:group-hover:translate-y-0"
-      />
+        {/* Download indicator */}
+        <FiDownload
+          aria-hidden="true"
+          className="
+            absolute -bottom-1 -right-1
+            h-2.5 w-2.5
+            rounded-full bg-indigo-600
+            text-white
+            transition-transform duration-300
+            group-hover:translate-y-0.5
+          "
+        />
+      </span>
+
       <span
-        className={`relative z-10 ${isMenu ? "" : "sr-only sm:not-sr-only"}`}
+        className={`
+          relative z-10 whitespace-nowrap
+          ${isMenu ? "" : "hidden sm:inline"}
+        `}
       >
         Download Resume
       </span>
-    </a>
+    </m.a>
   );
 }
 
-// --------------------------------------------------
-// Mobile: navigation item
-// --------------------------------------------------
+// ==================================================
+// Mobile Navigation Item
+// ==================================================
 
-function MobileNavItem({ item, isActive, onClick }) {
+function MobileNavItem({
+  item,
+  isActive,
+  onClick,
+}) {
   const Icon = item.icon;
 
   return (
@@ -292,207 +486,448 @@ function MobileNavItem({ item, isActive, onClick }) {
       href={`#${item.id}`}
       onClick={(event) => onClick(event, item.id)}
       aria-current={isActive ? "location" : undefined}
-      className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-4 text-sm font-medium transition-colors duration-200 ${FOCUS_RING} focus-visible:ring-inset ${
-        isActive
-          ? "bg-accent/10 text-accent"
-          : "text-primary hover:bg-overlay/5"
-      }`}
+      className={`
+        group flex min-h-12 w-full
+        items-center gap-3 rounded-xl
+        border px-4 text-sm font-semibold
+        transition-all duration-300
+        ${FOCUS_RING}
+        focus-visible:ring-offset-0
+        ${
+          isActive
+            ? "border-blue-400/15 bg-blue-500/10 text-white"
+            : "border-transparent text-slate-400 hover:border-white/[0.06] hover:bg-white/[0.05] hover:text-white"
+        }
+      `}
     >
-      <Icon aria-hidden="true" className="h-4 w-4" />
+      <Icon
+        aria-hidden="true"
+        className={`
+          h-4 w-4
+          transition-all duration-300
+          group-hover:translate-x-0.5
+          ${
+            isActive
+              ? "text-blue-400"
+              : "text-slate-500 group-hover:text-blue-400"
+          }
+        `}
+      />
+
       <span>{item.label}</span>
 
       {isActive && (
         <span
           aria-hidden="true"
-          className="ml-auto h-1.5 w-1.5 rounded-full bg-accent"
+          className="
+            ml-auto h-1.5 w-1.5 rounded-full
+            bg-blue-400
+            shadow-[0_0_8px_rgba(96,165,250,0.7)]
+          "
         />
       )}
     </a>
   );
 }
 
-// --------------------------------------------------
-// Mobile: menu toggle
-// --------------------------------------------------
+// ==================================================
+// Mobile Menu Toggle
+// ==================================================
 
-function MenuToggle({ open, onClick, buttonRef, controlsId }) {
+function MenuToggle({
+  open,
+  onClick,
+  buttonRef,
+  controlsId,
+}) {
   return (
-    <button
+    <m.button
       ref={buttonRef}
       type="button"
       onClick={onClick}
-      aria-label={open ? "Close navigation" : "Open navigation"}
+      aria-label={
+        open ? "Close navigation" : "Open navigation"
+      }
       aria-expanded={open}
       aria-controls={controlsId}
-      className={`inline-flex h-12 w-12 items-center justify-center rounded-full text-primary transition-[color,border-color,box-shadow] duration-200 hover:text-accent lg:hidden ${GLASS} ${GLASS_HOVER} ${FOCUS_RING}`}
+      whileTap={{ scale: 0.93 }}
+      className={`
+        pointer-events-auto
+        inline-flex h-11 w-11
+        items-center justify-center
+        rounded-full text-slate-300
+        transition-all duration-300
+        hover:border-blue-400/20
+        hover:bg-blue-500/10
+        hover:text-blue-400
+        lg:hidden
+        ${GLASS}
+        ${FOCUS_RING}
+      `}
     >
       <AnimatePresence mode="wait" initial={false}>
         <m.span
           key={open ? "close" : "menu"}
-          initial={{ opacity: 0, rotate: -30, scale: 0.8 }}
-          animate={{ opacity: 1, rotate: 0, scale: 1 }}
-          exit={{ opacity: 0, rotate: 30, scale: 0.8 }}
-          transition={{ duration: 0.15 }}
+          initial={{
+            opacity: 0,
+            rotate: -45,
+            scale: 0.7,
+          }}
+          animate={{
+            opacity: 1,
+            rotate: 0,
+            scale: 1,
+          }}
+          exit={{
+            opacity: 0,
+            rotate: 45,
+            scale: 0.7,
+          }}
+          transition={{ duration: 0.18 }}
           className="inline-flex"
         >
           {open ? (
-            <FiX aria-hidden="true" className="h-5 w-5" />
+            <FiX className="h-5 w-5" />
           ) : (
-            <FiMenu aria-hidden="true" className="h-5 w-5" />
+            <FiMenu className="h-5 w-5" />
           )}
         </m.span>
       </AnimatePresence>
-    </button>
+    </m.button>
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Main Navbar
-// --------------------------------------------------
+// ==================================================
 
 export default function Navbar() {
   const menuId = useId();
   const menuButtonRef = useRef(null);
+
   const [open, setOpen] = useState(false);
-  const [active, activateSection] = useActiveSection(NAV_IDS);
+
+  const {
+    active,
+    activateSection,
+    updateActiveSection,
+  } = useActiveSection();
 
   const reduceMotion = useReducedMotion();
 
-  const closeMenu = useCallback(() => {
+  // Close mobile menu.
+  const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
-    menuButtonRef.current?.focus();
+
+    if (restoreFocus) {
+      menuButtonRef.current?.focus();
+    }
   }, []);
 
-  const scrollToSection = useCallback(
+  // Navigate to a specific section.
+  const navigateToSection = useCallback(
     (id) => {
       const section = document.getElementById(id);
-      if (!section) return;
 
+      if (!section) {
+        console.warn(
+          `Navbar: Section with id "${id}" was not found.`
+        );
+        return;
+      }
+
+      // Immediately update active navigation.
       activateSection(id);
 
+      // Update URL without reloading the page.
+      const newUrl = `${window.location.pathname}${window.location.search}#${id}`;
+
+      window.history.pushState(null, "", newUrl);
+
+      // Calculate the exact scroll position.
+      const targetPosition =
+        section.getBoundingClientRect().top +
+        window.scrollY -
+        HEADER_OFFSET;
+
+      // Scroll to the selected section.
+      window.scrollTo({
+        top: Math.max(0, targetPosition),
+        behavior: reduceMotion ? "instant" : "smooth",
+      });
+
+      // Close mobile menu.
+      closeMenu(false);
+    },
+    [activateSection, closeMenu, reduceMotion]
+  );
+
+  // Handle desktop and mobile navigation clicks.
+  const handleNavigation = useCallback(
+    (event, id) => {
+      event.preventDefault();
+
+      // If currently on another route, navigate to homepage first.
+      if (window.location.pathname !== "/") {
+        window.location.href = `/#${id}`;
+        return;
+      }
+
+      navigateToSection(id);
+    },
+    [navigateToSection]
+  );
+
+  // Handle brand click.
+  const handleBrandClick = useCallback(
+    (event) => {
+      // Let normal navigation handle other routes.
+      if (window.location.pathname !== "/") {
+        return;
+      }
+
+      event.preventDefault();
+
+      navigateToSection("home");
+    },
+    [navigateToSection]
+  );
+
+  // Handle browser back and forward navigation.
+  useEffect(() => {
+    const handleHistoryNavigation = () => {
+      const id = window.location.hash.replace("#", "");
+
+      const target = NAV_IDS.includes(id) ? id : "home";
+
+      const section = document.getElementById(target);
+
+      if (!section) return;
+
+      activateSection(target);
+
       const top =
-        section.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+        section.getBoundingClientRect().top +
+        window.scrollY -
+        HEADER_OFFSET;
 
       window.scrollTo({
         top: Math.max(0, top),
-        behavior: reduceMotion ? "auto" : "smooth",
+        behavior: "auto",
       });
-    },
-    [activateSection, reduceMotion]
-  );
 
-  const handleNavClick = useCallback(
-    (event, id) => {
-      event.preventDefault();
-      scrollToSection(id);
-      if (open) closeMenu();
-    },
-    [scrollToSection, open, closeMenu]
-  );
+      updateActiveSection();
+    };
 
-  // Close the mobile menu when the viewport reaches the desktop layout
+    window.addEventListener(
+      "popstate",
+      handleHistoryNavigation
+    );
+
+    return () => {
+      window.removeEventListener(
+        "popstate",
+        handleHistoryNavigation
+      );
+    };
+  }, [activateSection, updateActiveSection]);
+
+  // Handle direct URL hash navigation on page load.
+  useEffect(() => {
+    const id = window.location.hash.replace("#", "");
+
+    if (!NAV_IDS.includes(id)) return;
+
+    const frame = requestAnimationFrame(() => {
+      navigateToSection(id);
+    });
+
+    return () => cancelAnimationFrame(frame);
+  }, [navigateToSection]);
+
+  // Close mobile menu on desktop resize.
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_QUERY);
 
     const handleChange = (event) => {
-      if (event.matches) setOpen(false);
+      if (event.matches) {
+        setOpen(false);
+      }
     };
 
     mediaQuery.addEventListener("change", handleChange);
-    return () => mediaQuery.removeEventListener("change", handleChange);
+
+    return () => {
+      mediaQuery.removeEventListener(
+        "change",
+        handleChange
+      );
+    };
   }, []);
 
-  // While the menu is open: lock background scroll and close on Escape
+  // Lock background scroll and support Escape.
   useEffect(() => {
     if (!open) return;
 
     const previousOverflow = document.body.style.overflow;
+
     document.body.style.overflow = "hidden";
 
     const handleKeyDown = (event) => {
-      if (event.key === "Escape") closeMenu();
+      if (event.key === "Escape") {
+        closeMenu(true);
+      }
     };
 
     document.addEventListener("keydown", handleKeyDown);
 
     return () => {
       document.body.style.overflow = previousOverflow;
-      document.removeEventListener("keydown", handleKeyDown);
+
+      document.removeEventListener(
+        "keydown",
+        handleKeyDown
+      );
     };
   }, [open, closeMenu]);
 
   return (
-    // Respects the user's "reduce motion" setting for all animations below
     <MotionConfig reducedMotion="user">
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-50 px-4 pt-4 sm:px-6 sm:pt-5 lg:px-8">
-        {/* Flex on mobile, 3-column grid on desktop so the nav is truly centered */}
-        <div className="relative mx-auto flex max-w-7xl items-center justify-between gap-3 lg:grid lg:grid-cols-[1fr_auto_1fr]">
-          <Brand onClick={(event) => handleNavClick(event, "home")} />
+      <>
+        {/* Header */}
+        <header
+          className="
+            fixed inset-x-0 top-0 z-50
+            px-4 pt-4
+            sm:px-6 sm:pt-5
+            lg:px-8
+          "
+        >
+          <div
+            className="
+              relative mx-auto flex max-w-7xl
+              items-center justify-between gap-3
+              lg:grid lg:grid-cols-[1fr_auto_1fr]
+            "
+          >
+            {/* Brand */}
+            <Brand onClick={handleBrandClick} />
 
-          <DesktopNavigation active={active} onClick={handleNavClick} />
-
-          <div className="flex items-center justify-end gap-2 lg:justify-self-end">
-            <ResumeButton />
-            <MenuToggle
-              open={open}
-              onClick={() => setOpen((previous) => !previous)}
-              buttonRef={menuButtonRef}
-              controlsId={menuId}
+            {/* Desktop Navigation */}
+            <DesktopNavigation
+              active={active}
+              onClick={handleNavigation}
             />
-          </div>
 
-          {/* Mobile / tablet menu */}
-          <AnimatePresence>
-            {open && (
-              <m.div
-                id={menuId}
-                initial={{ opacity: 0, y: -8, scale: 0.98 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, y: -8, scale: 0.98 }}
-                transition={{ duration: 0.18, ease: "easeOut" }}
-                className={`absolute right-0 top-full mt-3 w-full origin-top-right rounded-3xl p-3 sm:w-80 lg:hidden ${GLASS}`}
-              >
-                <nav
-                  aria-label="Mobile navigation"
-                  className="max-h-[calc(100dvh-7rem)] overflow-y-auto"
+            {/* Header Actions */}
+            <div
+              className="
+                flex items-center justify-end gap-2
+                lg:justify-self-end
+              "
+            >
+              <ResumeButton />
+
+              <MenuToggle
+                open={open}
+                onClick={() =>
+                  setOpen((previous) => !previous)
+                }
+                buttonRef={menuButtonRef}
+                controlsId={menuId}
+              />
+            </div>
+
+            {/* Mobile Navigation */}
+            <AnimatePresence>
+              {open && (
+                <m.div
+                  id={menuId}
+                  initial={{
+                    opacity: 0,
+                    y: -12,
+                    scale: 0.97,
+                  }}
+                  animate={{
+                    opacity: 1,
+                    y: 0,
+                    scale: 1,
+                  }}
+                  exit={{
+                    opacity: 0,
+                    y: -8,
+                    scale: 0.98,
+                  }}
+                  transition={{
+                    duration: 0.22,
+                    ease: "easeOut",
+                  }}
+                  className={`
+                    pointer-events-auto
+                    absolute right-0 top-full mt-3
+                    w-full origin-top-right
+                    rounded-2xl p-3
+                    sm:w-80 lg:hidden
+                    ${GLASS}
+                  `}
                 >
-                  <ul className="flex flex-col gap-1">
-                    {NAV_ITEMS.map((item) => (
-                      <li key={item.id}>
-                        <MobileNavItem
-                          item={item}
-                          isActive={active === item.id}
-                          onClick={handleNavClick}
-                        />
-                      </li>
-                    ))}
-                  </ul>
+                  <nav
+                    aria-label="Mobile navigation"
+                    className="
+                      max-h-[calc(100dvh-7rem)]
+                      overflow-y-auto
+                    "
+                  >
+                    <ul className="flex flex-col gap-1">
+                      {NAV_ITEMS.map((item) => (
+                        <li key={item.id}>
+                          <MobileNavItem
+                            item={item}
+                            isActive={active === item.id}
+                            onClick={handleNavigation}
+                          />
+                        </li>
+                      ))}
+                    </ul>
 
-                  {/* The header button is icon-only on small phones, so repeat it with a label */}
-                  <div className="mt-3 border-t border-default pt-3 sm:hidden">
-                    <ResumeButton variant="menu" onClick={closeMenu} />
-                  </div>
-                </nav>
-              </m.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </header>
+                    <div
+                      className="
+                        mt-3 border-t
+                        border-white/[0.08]
+                        pt-3 sm:hidden
+                      "
+                    >
+                      <ResumeButton
+                        variant="menu"
+                        onClick={() => closeMenu(false)}
+                      />
+                    </div>
+                  </nav>
+                </m.div>
+              )}
+            </AnimatePresence>
+          </div>
+        </header>
 
-      {/* Mobile backdrop (decorative; Escape and the toggle are the keyboard paths) */}
-      <AnimatePresence>
-        {open && (
-          <m.div
-            aria-hidden="true"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.15 }}
-            onClick={closeMenu}
-            className="fixed inset-0 z-40 bg-slate-950/20 lg:hidden"
-          />
-        )}
-      </AnimatePresence>
+        {/* Mobile Backdrop */}
+        <AnimatePresence>
+          {open && (
+            <m.div
+              aria-hidden="true"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.18 }}
+              onClick={() => closeMenu(false)}
+              className="
+                fixed inset-0 z-40
+                bg-black/50 backdrop-blur-[2px]
+                lg:hidden
+              "
+            />
+          )}
+        </AnimatePresence>
+      </>
     </MotionConfig>
   );
 }
