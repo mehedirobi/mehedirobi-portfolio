@@ -1,4 +1,3 @@
-
 import {
   useCallback,
   useEffect,
@@ -26,10 +25,7 @@ import {
   FiX,
 } from "react-icons/fi";
 
-// ==================================================
 // Configuration
-// ==================================================
-
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: FiHome },
   { id: "skills", label: "Skills", icon: FiCode },
@@ -48,10 +44,7 @@ const RESUME_FILENAME = "Mehedi_Hasan_Robi_Resume.pdf";
 const HEADER_OFFSET = 105;
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
-// ==================================================
 // Shared Styles
-// ==================================================
-
 const GLASS = `
   border border-white/[0.09]
   bg-[#101827]/95
@@ -67,10 +60,7 @@ const FOCUS_RING = `
   focus-visible:ring-offset-[#080d18]
 `;
 
-// ==================================================
 // Active Section Hook
-// ==================================================
-
 function useActiveSection() {
   const [active, setActive] = useState("home");
 
@@ -220,10 +210,7 @@ function useActiveSection() {
   };
 }
 
-// ==================================================
 // Brand
-// ==================================================
-
 function Brand({ onClick }) {
   return (
     <m.a
@@ -272,10 +259,7 @@ function Brand({ onClick }) {
   );
 }
 
-// ==================================================
 // Desktop Navigation Item
-// ==================================================
-
 function NavItem({ item, isActive, onClick }) {
   const Icon = item.icon;
 
@@ -353,10 +337,7 @@ function NavItem({ item, isActive, onClick }) {
   );
 }
 
-// ==================================================
 // Desktop Navigation
-// ==================================================
-
 function DesktopNavigation({ active, onClick }) {
   return (
     <nav
@@ -385,10 +366,7 @@ function DesktopNavigation({ active, onClick }) {
   );
 }
 
-// ==================================================
 // Resume Button
-// ==================================================
-
 function ResumeButton({ variant = "header", onClick }) {
   const isMenu = variant === "menu";
 
@@ -470,10 +448,7 @@ function ResumeButton({ variant = "header", onClick }) {
   );
 }
 
-// ==================================================
 // Mobile Navigation Item
-// ==================================================
-
 function MobileNavItem({
   item,
   isActive,
@@ -530,10 +505,7 @@ function MobileNavItem({
   );
 }
 
-// ==================================================
 // Mobile Menu Toggle
-// ==================================================
-
 function MenuToggle({
   open,
   onClick,
@@ -597,10 +569,7 @@ function MenuToggle({
   );
 }
 
-// ==================================================
 // Main Navbar
-// ==================================================
-
 export default function Navbar() {
   const menuId = useId();
   const menuButtonRef = useRef(null);
