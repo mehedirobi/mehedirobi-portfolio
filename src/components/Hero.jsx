@@ -1,3 +1,4 @@
+
 import { useEffect, useState } from "react";
 import {
   MotionConfig,
@@ -8,23 +9,29 @@ import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { HiOutlineMail } from "react-icons/hi";
 import { OptimizedImage } from "./UI";
 
+// --------------------------------------------------
 // Configuration
+// --------------------------------------------------
 
-// IMPORTANT: Match this value with your actual Navbar height.
 const NAVBAR_HEIGHT = "5rem";
+
+const TYPE_SPEED = 75;
+const DELETE_SPEED = 38;
+const ROLE_PAUSE = 1500;
+const ROLE_CHANGE_DELAY = 350;
 
 const HERO = {
   name: "Mehedi Robi",
 
   roles: [
-    "Software Developer",
+    "Software Engineer",
     "Frontend Developer",
-    "MERN Stack Developer",
     "Full-Stack Developer",
+    "React Developer",
   ],
 
   description:
-    "I build modern, responsive, and user-focused web applications with a focus on clean code, performance, and practical problem-solving.",
+    "I'm Mehedi Hasan Robi, an aspiring Software Engineer from Dhaka, Bangladesh, currently pursuing a Diploma in Computer Science & Technology. I build responsive, user-focused web applications using JavaScript, React, and Node.js. I'm passionate about clean code, problem-solving, and continuously improving my software engineering skills.",
 
   image:
     "/projects/optimized/mehedi-robi-professional-800.webp",
@@ -51,15 +58,19 @@ const HERO = {
   ],
 };
 
+// --------------------------------------------------
 // Animation Configuration
+// --------------------------------------------------
+
 const EASE = [0.22, 1, 0.36, 1];
 
 const containerVariants = {
   hidden: {},
+
   visible: {
     transition: {
       staggerChildren: 0.12,
-      delayChildren: 0.12,
+      delayChildren: 0.1,
     },
   },
 };
@@ -69,6 +80,7 @@ const fadeUp = {
     opacity: 0,
     y: 18,
   },
+
   visible: {
     opacity: 1,
     y: 0,
@@ -82,13 +94,12 @@ const fadeUp = {
 const fadeIn = {
   hidden: {
     opacity: 0,
-    scale: 0.96,
-    y: 8,
+    scale: 0.97,
   },
+
   visible: {
     opacity: 1,
     scale: 1,
-    y: 0,
     transition: {
       duration: 0.8,
       ease: EASE,
@@ -96,7 +107,10 @@ const fadeIn = {
   },
 };
 
+// --------------------------------------------------
 // Greeting
+// --------------------------------------------------
+
 function Greeting() {
   const shouldReduceMotion = useReducedMotion();
 
@@ -104,13 +118,12 @@ function Greeting() {
     <m.div
       variants={fadeUp}
       className="
-        group inline-flex items-center gap-2.5
-        rounded-full
-        border border-white/10
+        inline-flex items-center gap-2.5
+        rounded-full border border-white/10
         bg-white/[0.045]
-        px-4 py-2
-        text-[13px] font-medium
-        tracking-wide text-muted
+        px-3.5 py-2
+        text-xs font-medium tracking-wide
+        text-muted
         shadow-sm backdrop-blur-md
         transition-colors duration-300
         hover:border-accent/30
@@ -145,7 +158,10 @@ function Greeting() {
   );
 }
 
-// Typing Animation
+// --------------------------------------------------
+// Typewriter Role
+// --------------------------------------------------
+
 function AnimatedRole() {
   const [roleIndex, setRoleIndex] = useState(0);
   const [text, setText] = useState("");
@@ -153,107 +169,151 @@ function AnimatedRole() {
 
   const shouldReduceMotion = useReducedMotion();
 
+  const currentRole = HERO.roles[roleIndex];
+
   useEffect(() => {
-    if (shouldReduceMotion) return;
+    if (shouldReduceMotion) {
+      const interval = window.setInterval(() => {
+        setRoleIndex((previous) => (
+          (previous + 1) % HERO.roles.length
+        ));
+      }, ROLE_PAUSE + 1200);
 
-    const currentRole = HERO.roles[roleIndex];
+      return () => window.clearInterval(interval);
+    }
 
-    const isComplete = text === currentRole;
-    const isEmpty = text.length === 0;
+    let delay = isDeleting ? DELETE_SPEED : TYPE_SPEED;
 
-    const delay = isComplete
-      ? 1800
-      : isEmpty && isDeleting
-        ? 350
-        : isDeleting
-          ? 45
-          : 85;
+    if (!isDeleting && text === currentRole) {
+      delay = ROLE_PAUSE;
+    }
+
+    if (isDeleting && text.length === 0) {
+      delay = ROLE_CHANGE_DELAY;
+    }
 
     const timeout = window.setTimeout(() => {
-      if (isComplete) {
+      // Full role typed: start deleting.
+      if (!isDeleting && text === currentRole) {
         setIsDeleting(true);
         return;
       }
 
-      if (isEmpty && isDeleting) {
-        setIsDeleting(false);
+      // Current role deleted: move to the next role.
+      if (isDeleting && text.length === 0) {
         setRoleIndex(
           (previous) => (previous + 1) % HERO.roles.length
         );
+
+        setIsDeleting(false);
         return;
       }
 
+      // Type or delete one character.
       setText(
-        currentRole.slice(
-          0,
-          text.length + (isDeleting ? -1 : 1)
-        )
+        isDeleting
+          ? currentRole.slice(0, text.length - 1)
+          : currentRole.slice(0, text.length + 1)
       );
     }, delay);
 
     return () => window.clearTimeout(timeout);
-  }, [text, isDeleting, roleIndex, shouldReduceMotion]);
+  }, [
+    text,
+    isDeleting,
+    currentRole,
+    shouldReduceMotion,
+  ]);
 
-  const displayedRole = shouldReduceMotion
-    ? HERO.roles[0]
+  // Reset displayed text when the role changes.
+  useEffect(() => {
+    if (shouldReduceMotion) return;
+
+    if (!isDeleting && text.length === 0) return;
+
+    if (!isDeleting && text.length > 0) return;
+
+    if (isDeleting && text.length === 0) return;
+  }, [roleIndex, shouldReduceMotion]);
+
+  const displayedText = shouldReduceMotion
+    ? currentRole
     : text;
 
   return (
     <m.div
       variants={fadeUp}
       className="
-        mt-4 flex min-h-9
+        mt-3 flex min-h-9
         items-center justify-center gap-2
-        text-lg font-medium
-        sm:text-xl lg:justify-start
+        font-mono text-base font-medium
+        sm:text-lg
+        lg:justify-start
       "
     >
+      {/* Opening Code Tag */}
       <span
         aria-hidden="true"
-        className="text-accent"
+        className="shrink-0 text-accent"
       >
         {"<"}
       </span>
 
+      {/* Typing Text */}
       <span
         className="
-          inline-flex min-w-[19ch]
-          items-center whitespace-nowrap
+          grid min-w-0
+          items-center
           text-left
         "
       >
+        {/* Reserve width for the longest role */}
         <span
           aria-hidden="true"
           className="
-            bg-gradient-to-r
-            from-blue-500 to-indigo-500
-            bg-clip-text text-transparent
+            invisible col-start-1 row-start-1
+            whitespace-nowrap
           "
         >
-          {displayedRole}
+          Full-Stack Developer
         </span>
 
-        {!shouldReduceMotion && (
-          <m.span
-            aria-hidden="true"
-            animate={{ opacity: [1, 0, 1] }}
-            transition={{
-              duration: 0.85,
-              repeat: Infinity,
-              ease: "linear",
-            }}
-            className="
-              ml-1 h-5 w-[2px]
-              shrink-0 rounded-full
-              bg-accent
-            "
-          />
-        )}
+        <span
+          className="
+            col-start-1 row-start-1
+            inline-flex items-center
+            whitespace-nowrap
+            bg-gradient-to-r
+            from-blue-400 via-blue-500
+            to-indigo-500
+            bg-clip-text
+            text-transparent
+          "
+          aria-live="polite"
+          aria-atomic="true"
+        >
+          <span>{displayedText}</span>
+
+          {/* Blinking Cursor */}
+          {!shouldReduceMotion && (
+            <span
+              aria-hidden="true"
+              className="
+                ml-1 inline-block
+                h-[1.15em] w-[2px]
+                shrink-0 rounded-full
+                bg-blue-400
+                animate-pulse
+              "
+            />
+          )}
+        </span>
       </span>
 
+      {/* Closing Code Tag */}
       <span
         aria-hidden="true"
-        className="text-accent"
+        className="shrink-0 text-accent"
       >
         {"/>"}
       </span>
@@ -261,14 +321,17 @@ function AnimatedRole() {
   );
 }
 
+// --------------------------------------------------
 // Social Links
+// --------------------------------------------------
+
 function SocialLinks() {
   return (
     <m.ul
       variants={fadeUp}
       aria-label="Social and contact links"
       className="
-        mt-8 flex items-center
+        mt-6 flex items-center
         justify-center gap-3
         lg:justify-start
       "
@@ -281,21 +344,16 @@ function SocialLinks() {
             <a
               href={href}
               target={isExternal ? "_blank" : undefined}
-              rel={
-                isExternal
-                  ? "noopener noreferrer"
-                  : undefined
-              }
+              rel={isExternal ? "noopener noreferrer" : undefined}
               aria-label={label}
               title={label}
               className="
-                group inline-flex h-11 w-11
+                group inline-flex h-10 w-10
                 items-center justify-center
-                rounded-xl
-                border border-default
+                rounded-xl border border-default
                 bg-surface/70
                 text-muted shadow-sm
-                transition-all duration-300 ease-out
+                transition-all duration-300
                 hover:-translate-y-1
                 hover:border-accent/40
                 hover:bg-accent/10
@@ -313,7 +371,7 @@ function SocialLinks() {
               <Icon
                 aria-hidden="true"
                 className="
-                  h-5 w-5
+                  h-[18px] w-[18px]
                   transition-transform duration-300
                   group-hover:scale-110
                 "
@@ -326,7 +384,10 @@ function SocialLinks() {
   );
 }
 
+// --------------------------------------------------
 // Profile Image
+// --------------------------------------------------
+
 function ProfileImage() {
   const shouldReduceMotion = useReducedMotion();
 
@@ -335,17 +396,18 @@ function ProfileImage() {
       variants={fadeIn}
       className="
         relative isolate w-full
-        max-w-[220px]
-        sm:max-w-[260px]
-        lg:max-w-[320px]
-        xl:max-w-[350px]
+        max-w-[165px]
+        sm:max-w-[200px]
+        md:max-w-[230px]
+        lg:max-w-[270px]
+        xl:max-w-[310px]
       "
     >
       {/* Ambient Glow */}
       <div
         aria-hidden="true"
         className="
-          absolute -inset-8 -z-10
+          absolute -inset-7 -z-10
           rounded-full
           bg-gradient-to-br
           from-blue-500/20
@@ -373,7 +435,7 @@ function ProfileImage() {
             : { scale: 1.025, y: -4 }
         }
         transition={{
-          duration: 0.4,
+          duration: 0.45,
           ease: EASE,
         }}
         className="
@@ -387,22 +449,27 @@ function ProfileImage() {
           shadow-[0_20px_65px_-25px_rgba(59,130,246,0.5)]
         "
       >
-        <div className="
-          h-full w-full overflow-hidden
-          rounded-full bg-canvas p-1.5
-        ">
-          <div className="
+        <div
+          className="
             h-full w-full overflow-hidden
-            rounded-full bg-surface
-          ">
+            rounded-full bg-canvas p-1.5
+          "
+        >
+          <div
+            className="
+              h-full w-full overflow-hidden
+              rounded-full bg-surface
+            "
+          >
             <OptimizedImage
               src={HERO.image}
               srcSet={HERO.imageSrcSet}
               sizes="
-                (max-width: 640px) 220px,
-                (max-width: 1024px) 260px,
-                (max-width: 1280px) 320px,
-                350px
+                (max-width: 640px) 165px,
+                (max-width: 768px) 200px,
+                (max-width: 1024px) 230px,
+                (max-width: 1280px) 270px,
+                310px
               "
               alt={`Professional portrait of ${HERO.name}`}
               width="800"
@@ -422,15 +489,15 @@ function ProfileImage() {
       {!shouldReduceMotion && (
         <m.div
           aria-hidden="true"
-          animate={{ y: [0, -8, 0] }}
+          animate={{ y: [0, -7, 0] }}
           transition={{
             duration: 4,
             repeat: Infinity,
             ease: "easeInOut",
           }}
           className="
-            absolute right-1 top-10
-            h-4 w-4 rounded-full
+            absolute right-0 top-8
+            h-3.5 w-3.5 rounded-full
             border-[3px] border-canvas
             bg-blue-500 shadow-lg
           "
@@ -440,7 +507,10 @@ function ProfileImage() {
   );
 }
 
+// --------------------------------------------------
 // Main Hero
+// --------------------------------------------------
+
 export default function Hero() {
   return (
     <MotionConfig reducedMotion="user">
@@ -467,32 +537,47 @@ export default function Hero() {
             overflow-hidden
           "
         >
-          <div className="
-            absolute -right-40 -top-40
-            h-96 w-96 rounded-full
-            bg-blue-500/[0.06]
-            blur-[110px]
-          " />
+          <div
+            className="
+              absolute -right-40 -top-40
+              h-96 w-96 rounded-full
+              bg-blue-500/[0.06]
+              blur-[110px]
+            "
+          />
 
-          <div className="
-            absolute -bottom-40 -left-40
-            h-96 w-96 rounded-full
-            bg-indigo-500/[0.06]
-            blur-[110px]
-          " />
+          <div
+            className="
+              absolute -bottom-40 -left-40
+              h-96 w-96 rounded-full
+              bg-indigo-500/[0.06]
+              blur-[110px]
+            "
+          />
+
+          <div
+            className="
+              absolute left-1/2 top-1/2
+              h-80 w-80 -translate-x-1/2
+              -translate-y-1/2 rounded-full
+              bg-blue-500/[0.025]
+              blur-[120px]
+            "
+          />
         </div>
 
-        {/* Navbar-adjusted Viewport */}
+        {/* Main Content */}
         <div
           className="
             relative mx-auto flex w-full
             flex-1 items-center
+            box-border
             min-h-[calc(100svh-var(--navbar-height))]
             max-w-7xl
-            box-border
-            px-5 py-8
-            sm:px-8 sm:py-10
-            lg:px-10 lg:py-6
+            px-5 py-6
+            sm:px-8 sm:py-8
+            lg:px-10 lg:py-5
+            xl:px-12
           "
         >
           <m.div
@@ -503,10 +588,11 @@ export default function Hero() {
               grid w-full
               grid-cols-1
               items-center
-              gap-10
+              gap-7
+              sm:gap-9
               lg:grid-cols-12
-              lg:gap-12
-              xl:gap-16
+              lg:gap-10
+              xl:gap-14
             "
           >
             {/* Left Content */}
@@ -529,50 +615,57 @@ export default function Hero() {
                 id="hero-heading"
                 variants={fadeUp}
                 className="
-                  mt-6
-                  text-[2.35rem]
+                  mt-4
+                  text-[2rem]
                   font-semibold
-                  leading-[1.2]
+                  leading-[1.15]
                   tracking-[-0.045em]
                   text-strong
-                  sm:text-5xl
-                  lg:text-[3.35rem]
-                  xl:text-[3.75rem]
+                  sm:mt-5
+                  sm:text-4xl
+                  md:text-5xl
+                  lg:text-[3.15rem]
+                  xl:text-[3.65rem]
                 "
               >
                 I'm{" "}
-                <span className="
-                  bg-gradient-to-r
-                  from-blue-500
-                  to-indigo-500
-                  bg-clip-text
-                  text-transparent
-                ">
+                <span
+                  className="
+                    bg-gradient-to-r
+                    from-blue-500
+                    to-indigo-500
+                    bg-clip-text
+                    text-transparent
+                  "
+                >
                   Mehedi Robi
                 </span>
                 <span className="text-accent">.</span>
               </m.h1>
 
-              {/* Animated Role */}
+              {/* Typewriter Role */}
               <AnimatedRole />
 
               {/* Description */}
               <m.p
                 variants={fadeUp}
                 className="
-                  mt-5 max-w-lg
+                  mt-4 max-w-xl
                   text-pretty
-                  text-[15px]
-                  leading-7
+                  text-sm leading-7
                   text-primary
-                  sm:text-base
-                  sm:leading-8
+                  sm:mt-5
+                  sm:text-[15px]
+                  sm:leading-7
+                  lg:max-w-[580px]
+                  xl:text-base
+                  xl:leading-8
                 "
               >
                 {HERO.description}
               </m.p>
 
-              {/* Contact Links */}
+              {/* Social Links */}
               <SocialLinks />
             </div>
 
@@ -583,6 +676,7 @@ export default function Hero() {
                 justify-center
                 lg:order-2
                 lg:col-span-5
+                lg:justify-end
               "
             >
               <ProfileImage />

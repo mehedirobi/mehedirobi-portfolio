@@ -1,3 +1,4 @@
+
 import { MotionConfig, m } from "framer-motion";
 import { TbLayoutDashboard } from "react-icons/tb";
 import { HiOutlineServerStack } from "react-icons/hi2";
@@ -13,6 +14,7 @@ import {
   FiTool,
   FiUsers,
 } from "react-icons/fi";
+
 import {
   SiExpress,
   SiFirebase,
@@ -28,6 +30,7 @@ import {
   SiTailwindcss,
   SiVercel,
 } from "react-icons/si";
+
 import { VscVscode } from "react-icons/vsc";
 import { FaCss3Alt } from "react-icons/fa";
 import { Section } from "./UI";
@@ -36,18 +39,15 @@ import { Section } from "./UI";
 // Content
 // --------------------------------------------------
 
-// Brand icons use their brand color. Black/white brand marks (Next.js,
-// Express, GitHub, Vercel) use a light/dark pair so they stay visible in both
-// themes. Concept chips (no brand) use the portfolio accent color.
-const BRAND_DARK = "text-slate-900 dark:text-white";
+const BRAND_DARK = "text-slate-700 dark:text-slate-200";
 const CONCEPT = "text-accent";
 
 const SKILLS = [
   {
     title: "Programming Languages",
-    description:
-      "Core languages I use to build and reason about modern web applications.",
+    description: "Writing clean, structured code and building the foundation of web applications.",
     icon: FiCode,
+    number: "01",
     skills: [
       { label: "JavaScript (ES6+)", icon: SiJavascript, color: "text-yellow-500" },
       { label: "HTML5", icon: SiHtml5, color: "text-orange-600" },
@@ -56,39 +56,42 @@ const SKILLS = [
   },
   {
     title: "Frontend Development",
-    description: "Building responsive interfaces and polished user experiences.",
+    description: "Creating responsive interfaces and interactive user experiences.",
     icon: TbLayoutDashboard,
+    number: "02",
     skills: [
       { label: "React.js", icon: SiReact, color: "text-cyan-500" },
       { label: "Next.js (Basic)", icon: SiNextdotjs, color: BRAND_DARK },
       { label: "Tailwind CSS", icon: SiTailwindcss, color: "text-sky-500" },
-      { label: "Responsive Web Design", icon: FiMonitor, color: CONCEPT },
+      { label: "Responsive Design", icon: FiMonitor, color: CONCEPT },
     ],
   },
   {
     title: "Backend Development",
-    description: "Developing server-side logic and API-driven features.",
+    description: "Building server-side functionality and integrating RESTful services.",
     icon: HiOutlineServerStack,
+    number: "03",
     skills: [
       { label: "Node.js", icon: SiNodedotjs, color: "text-green-600" },
-      { label: "Express.js", icon: SiExpress, color: "text-slate-800 dark:text-slate-200" },
+      { label: "Express.js", icon: SiExpress, color: BRAND_DARK },
       { label: "RESTful APIs", icon: FiLink, color: CONCEPT },
     ],
   },
   {
     title: "Database & Authentication",
-    description:
-      "Working with data storage and secure access flows for web apps.",
+    description: "Managing application data and implementing authentication workflows.",
     icon: FiDatabase,
+    number: "04",
     skills: [
       { label: "MongoDB", icon: SiMongodb, color: "text-emerald-500" },
       { label: "Firebase Authentication", icon: SiFirebase, color: "text-amber-500" },
     ],
   },
   {
-    title: "Tools & Platforms",
-    description: "Using developer tools and deployment platforms effectively.",
+    title: "Developer Tools",
+    description: "Using development tools, version control and deployment platforms.",
     icon: FiTool,
+    number: "05",
     skills: [
       { label: "Git", icon: SiGit, color: "text-orange-600" },
       { label: "GitHub", icon: SiGithub, color: BRAND_DARK },
@@ -99,9 +102,9 @@ const SKILLS = [
   },
   {
     title: "Core Technical Concepts",
-    description:
-      "Applying maintainable patterns and practical engineering thinking.",
+    description: "Applying practical engineering concepts to develop maintainable applications.",
     icon: FiLayers,
+    number: "06",
     skills: [
       { label: "REST API Integration", icon: FiRefreshCw, color: CONCEPT },
       { label: "Authentication & Authorization", icon: FiKey, color: CONCEPT },
@@ -113,94 +116,132 @@ const SKILLS = [
 ];
 
 // --------------------------------------------------
-// Animation (lightweight: opacity + small y shift, runs once)
+// Animation
 // --------------------------------------------------
 
 const EASE = [0.22, 1, 0.36, 1];
 
-const headerVariants = {
-  hidden: {},
-  visible: { transition: { staggerChildren: 0.08 } },
-};
-
 const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: EASE } },
-};
-
-// `custom` is the card's column index, so cards in one row cascade slightly
-// and each card animates when it actually scrolls into view.
-const cardVariants = {
-  hidden: { opacity: 0, y: 18 },
-  visible: (column) => ({
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+  visible: {
     opacity: 1,
     y: 0,
-    transition: { duration: 0.5, ease: EASE, delay: column * 0.07 },
+    transition: {
+      duration: 0.55,
+      ease: EASE,
+    },
+  },
+};
+
+const headerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
+
+const cardVariants = {
+  hidden: {
+    opacity: 0,
+    y: 24,
+  },
+  visible: (index) => ({
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      delay: (index % 3) * 0.08,
+      ease: EASE,
+    },
   }),
 };
 
-const slugify = (value) =>
-  value
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-
 // --------------------------------------------------
-// Pieces
+// Skill Chip
 // --------------------------------------------------
 
 function SkillChip({ label, icon: Icon, color }) {
   return (
-    <li className="inline-flex select-none items-center gap-2 rounded-full border border-default bg-canvas px-3 py-1.5 text-[13px] font-medium leading-none text-primary shadow-sm transition-[transform,border-color,background-color,color] duration-200 hover:-translate-y-px hover:border-accent/40 hover:bg-accent/5 hover:text-strong motion-reduce:transition-none motion-reduce:hover:translate-y-0">
-      <Icon aria-hidden="true" className={`h-4 w-4 shrink-0 ${color}`} />
-      <span>{label}</span>
+    <li>
+      <span className="group/chip inline-flex select-none items-center gap-2 rounded-lg border border-default/80 bg-canvas/70 px-3 py-2 text-[12px] font-medium tracking-wide text-primary transition-all duration-200 hover:border-accent/40 hover:bg-accent/5 hover:text-strong motion-reduce:transition-none sm:text-[13px]">
+        <Icon
+          aria-hidden="true"
+          className={`h-4 w-4 shrink-0 transition-transform duration-200 group-hover/chip:scale-110 ${color}`}
+        />
+        <span>{label}</span>
+      </span>
     </li>
   );
 }
 
+// --------------------------------------------------
+// Skill Card
+// --------------------------------------------------
+
 function SkillCard({ item, index }) {
   const Icon = item.icon;
-  const headingId = `skills-${slugify(item.title)}`;
+  const headingId = `skill-category-${item.number}`;
 
   return (
     <m.article
+      custom={index}
       variants={cardVariants}
-      custom={index % 3}
       initial="hidden"
       whileInView="visible"
-      viewport={{ once: true, amount: 0.2 }}
+      viewport={{ once: true, amount: 0.15 }}
       aria-labelledby={headingId}
-      className="group relative flex flex-col overflow-hidden rounded-2xl border border-default bg-surface p-5 shadow-sm transition-[transform,border-color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[0_16px_36px_-16px_rgba(37,99,235,0.35)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-6"
+      className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-default bg-surface p-5 transition-all duration-300 ease-out hover:-translate-y-1 hover:border-accent/40 hover:shadow-[0_16px_40px_-20px_rgba(59,130,246,0.28)] motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:p-6"
     >
-      {/* Gradient accent line that draws in on hover (same blue -> indigo as Navbar/Hero) */}
+      {/* Top accent */}
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 top-0 h-0.5 origin-left scale-x-0 bg-gradient-to-r from-blue-600 to-indigo-600 transition-transform duration-300 ease-out group-hover:scale-x-100 motion-reduce:transition-none"
+        className="absolute inset-x-0 top-0 h-px origin-left scale-x-0 bg-gradient-to-r from-blue-500 via-indigo-500 to-transparent transition-transform duration-500 group-hover:scale-x-100 motion-reduce:transition-none"
       />
 
-      <div className="flex items-start gap-4">
-        <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent ring-1 ring-inset ring-accent/15 transition-colors duration-300 group-hover:bg-gradient-to-br group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:text-white group-hover:ring-transparent">
-          <Icon aria-hidden="true" className="h-5 w-5" />
+      {/* Card Header */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3.5">
+          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-accent/10 text-accent transition-all duration-300 group-hover:border-accent/30 group-hover:bg-accent group-hover:text-white">
+            <Icon aria-hidden="true" className="h-5 w-5" />
+          </div>
+
+          <div className="min-w-0 pt-0.5">
+            <h3
+              id={headingId}
+              className="text-[15px] font-semibold tracking-tight text-strong sm:text-base"
+            >
+              {item.title}
+            </h3>
+
+            <p className="mt-1.5 text-[13px] leading-5 text-muted">
+              {item.description}
+            </p>
+          </div>
         </div>
 
-        <div className="min-w-0">
-          <h3
-            id={headingId}
-            className="text-base font-semibold tracking-tight text-strong"
-          >
-            {item.title}
-          </h3>
-          <p className="mt-1 text-sm leading-6 text-muted">
-            {item.description}
-          </p>
-        </div>
+        <span
+          aria-hidden="true"
+          className="shrink-0 font-mono text-xs font-medium text-muted/50 transition-colors duration-300 group-hover:text-accent"
+        >
+          {item.number}
+        </span>
       </div>
 
-      <div aria-hidden="true" className="my-5 h-px bg-[linear-gradient(to_right,transparent,theme(colors.slate.300/60%),transparent)] dark:bg-[linear-gradient(to_right,transparent,theme(colors.slate.600/60%),transparent)]" />
+      {/* Divider */}
+      <div
+        aria-hidden="true"
+        className="my-5 h-px bg-gradient-to-r from-default via-default/60 to-transparent"
+      />
 
+      {/* Skills */}
       <ul
-        aria-label={`${item.title} skills`}
-        className="flex flex-wrap gap-2"
+        aria-label={`${item.title} technologies`}
+        className="mt-auto flex flex-wrap gap-2"
       >
         {item.skills.map((skill) => (
           <SkillChip key={skill.label} {...skill} />
@@ -211,7 +252,7 @@ function SkillCard({ item, index }) {
 }
 
 // --------------------------------------------------
-// Main Skills section
+// Main Skills Section
 // --------------------------------------------------
 
 export default function Skills({ id = "skills" }) {
@@ -223,18 +264,28 @@ export default function Skills({ id = "skills" }) {
         background="bg-canvas-alt"
       >
         <div className="mx-auto max-w-6xl">
+
+          {/* Section Header */}
           <m.header
             variants={headerVariants}
             initial="hidden"
             whileInView="visible"
-            viewport={{ once: true, amount: 0.4 }}
-            className="mx-auto mb-10 max-w-2xl text-center sm:mb-12"
+            viewport={{ once: true, amount: 0.35 }}
+            className="mx-auto mb-10 max-w-2xl text-center sm:mb-14"
           >
             <m.p
               variants={fadeUp}
-              className="mb-3 text-xs font-semibold uppercase tracking-[0.18em] text-accent"
+              className="mb-3 inline-flex items-center gap-2 font-mono text-xs font-semibold uppercase tracking-[0.18em] text-accent"
             >
+              <span
+                aria-hidden="true"
+                className="h-px w-5 bg-accent"
+              />
               Technical Expertise
+              <span
+                aria-hidden="true"
+                className="h-px w-5 bg-accent"
+              />
             </m.p>
 
             <m.h2
@@ -247,18 +298,37 @@ export default function Skills({ id = "skills" }) {
 
             <m.p
               variants={fadeUp}
-              className="mt-4 text-pretty text-base leading-7 text-muted sm:text-lg sm:leading-8"
+              className="mx-auto mt-4 max-w-xl text-pretty text-sm leading-7 text-muted sm:text-base sm:leading-8"
             >
-              The languages, frameworks, and tools I use to build responsive
-              interfaces, secure REST APIs, and full-stack web applications.
+              Technologies, tools and technical concepts I use to build
+              modern, responsive and user-focused web applications.
             </m.p>
           </m.header>
 
-          <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
+          {/* Skills Grid */}
+          <div className="grid auto-rows-fr grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
             {SKILLS.map((item, index) => (
-              <SkillCard key={item.title} item={item} index={index} />
+              <SkillCard
+                key={item.number}
+                item={item}
+                index={index}
+              />
             ))}
           </div>
+
+          {/* Bottom Note */}
+          <m.p
+            variants={fadeUp}
+            initial="hidden"
+            whileInView="visible"
+            viewport={{ once: true, amount: 0.5 }}
+            className="mt-9 text-center font-mono text-xs tracking-wide text-muted/70 sm:mt-11"
+          >
+            <span className="text-accent">{"<"}</span>
+            Always learning. Always building.
+            <span className="text-accent">{"/>"}</span>
+          </m.p>
+
         </div>
       </Section>
     </MotionConfig>
