@@ -9,10 +9,7 @@ import { FaGithub, FaLinkedin } from "react-icons/fa";
 import { HiOutlineMail } from "react-icons/hi";
 import { OptimizedImage } from "./UI";
 
-// --------------------------------------------------
 // Configuration
-// --------------------------------------------------
-
 const NAVBAR_HEIGHT = "5rem";
 
 const TYPE_SPEED = 75;
@@ -25,9 +22,9 @@ const HERO = {
 
   roles: [
     "Software Engineer",
-    "Frontend Developer",
     "Full-Stack Developer",
-    "React Developer",
+    "MERN Stack Developer",
+    "Front-End Developer",
   ],
 
   description:
@@ -58,10 +55,7 @@ const HERO = {
   ],
 };
 
-// --------------------------------------------------
 // Animation Configuration
-// --------------------------------------------------
-
 const EASE = [0.22, 1, 0.36, 1];
 
 const containerVariants = {
@@ -107,10 +101,7 @@ const fadeIn = {
   },
 };
 
-// --------------------------------------------------
 // Greeting
-// --------------------------------------------------
-
 function Greeting() {
   const shouldReduceMotion = useReducedMotion();
 
@@ -158,10 +149,7 @@ function Greeting() {
   );
 }
 
-// --------------------------------------------------
 // Typewriter Role
-// --------------------------------------------------
-
 function AnimatedRole() {
   const [roleIndex, setRoleIndex] = useState(0);
   const [text, setText] = useState("");
@@ -321,10 +309,7 @@ function AnimatedRole() {
   );
 }
 
-// --------------------------------------------------
 // Social Links
-// --------------------------------------------------
-
 function SocialLinks() {
   return (
     <m.ul
@@ -384,10 +369,7 @@ function SocialLinks() {
   );
 }
 
-// --------------------------------------------------
 // Profile Image
-// --------------------------------------------------
-
 function ProfileImage() {
   const shouldReduceMotion = useReducedMotion();
 
@@ -507,10 +489,7 @@ function ProfileImage() {
   );
 }
 
-// --------------------------------------------------
 // Main Hero
-// --------------------------------------------------
-
 export default function Hero() {
   return (
     <MotionConfig reducedMotion="user">

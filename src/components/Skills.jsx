@@ -1,4 +1,3 @@
-
 import { MotionConfig, m } from "framer-motion";
 import { TbLayoutDashboard } from "react-icons/tb";
 import { HiOutlineServerStack } from "react-icons/hi2";
@@ -35,10 +34,7 @@ import { VscVscode } from "react-icons/vsc";
 import { FaCss3Alt } from "react-icons/fa";
 import { Section } from "./UI";
 
-// --------------------------------------------------
 // Content
-// --------------------------------------------------
-
 const BRAND_DARK = "text-slate-700 dark:text-slate-200";
 const CONCEPT = "text-accent";
 
@@ -115,10 +111,7 @@ const SKILLS = [
   },
 ];
 
-// --------------------------------------------------
 // Animation
-// --------------------------------------------------
-
 const EASE = [0.22, 1, 0.36, 1];
 
 const fadeUp = {
@@ -161,10 +154,7 @@ const cardVariants = {
   }),
 };
 
-// --------------------------------------------------
 // Skill Chip
-// --------------------------------------------------
-
 function SkillChip({ label, icon: Icon, color }) {
   return (
     <li>
@@ -179,10 +169,7 @@ function SkillChip({ label, icon: Icon, color }) {
   );
 }
 
-// --------------------------------------------------
 // Skill Card
-// --------------------------------------------------
-
 function SkillCard({ item, index }) {
   const Icon = item.icon;
   const headingId = `skill-category-${item.number}`;
@@ -251,10 +238,7 @@ function SkillCard({ item, index }) {
   );
 }
 
-// --------------------------------------------------
 // Main Skills Section
-// --------------------------------------------------
-
 export default function Skills({ id = "skills" }) {
   return (
     <MotionConfig reducedMotion="user">
