@@ -145,9 +145,22 @@ function Brand({ onNavigate }) {
           aria-hidden="true"
           className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-accent/20 bg-accent/10 font-mono text-xs font-bold tracking-tight text-accent transition-all duration-300 group-hover:border-accent/40 group-hover:bg-accent/15 group-hover:shadow-[0_0_24px_rgba(59,130,246,0.14)] motion-reduce:transition-none"
         >
-          <span className="transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
-            MR
-          </span>
+          <span
+        className="
+          grid h-10 w-10 shrink-0
+          place-items-center rounded-xl
+          border border-blue-400/20
+          bg-gradient-to-br
+          from-blue-500 via-blue-600 to-indigo-600
+          text-xs font-extrabold tracking-wider text-white
+          shadow-lg shadow-blue-500/20
+          transition-all duration-300
+          group-hover:scale-105
+          group-hover:shadow-blue-500/40
+        "
+      >
+        MR
+      </span>
         </span>
 
         <span className="text-lg font-bold tracking-tight text-strong">

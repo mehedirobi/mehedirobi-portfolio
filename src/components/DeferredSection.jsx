@@ -1,3 +1,4 @@
+
 import {
   Component as ReactComponent,
   Suspense,
@@ -9,54 +10,89 @@ import {
 } from "react";
 
 // --------------------------------------------------
+// Constants
+// --------------------------------------------------
+
+const DEFAULT_ROOT_MARGIN = "600px 0px";
+const NAVBAR_OFFSET = "scroll-mt-[105px]";
+
+const FOCUS_RING = `
+  focus-visible:outline-none
+  focus-visible:ring-2
+  focus-visible:ring-accent
+  focus-visible:ring-offset-2
+  focus-visible:ring-offset-white
+  dark:focus-visible:ring-offset-slate-950
+`;
+
+// --------------------------------------------------
 // Helpers
 // --------------------------------------------------
 
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950";
+function isTargetedByHash(id) {
+  if (!id || typeof window === "undefined") return false;
 
-// Run `callback` once the page has finished loading and the browser is idle, so
-// prefetching never competes with the Hero and first paint. Returns a cancel function.
+  return decodeURIComponent(window.location.hash.slice(1)) === id;
+}
+
+function prefersLessData() {
+  return (
+    typeof navigator !== "undefined" &&
+    Boolean(navigator.connection?.saveData)
+  );
+}
+
+// Schedule non-critical work when the browser is idle.
 function scheduleIdle(callback) {
   let cancelled = false;
-  let cancelPending = () => {};
+  let idleHandle;
+  let timeoutHandle;
 
   const run = () => {
     if (cancelled) return;
 
     if ("requestIdleCallback" in window) {
-      const handle = window.requestIdleCallback(callback, { timeout: 5000 });
-      cancelPending = () => window.cancelIdleCallback(handle);
+      idleHandle = window.requestIdleCallback(
+        () => {
+          if (!cancelled) callback();
+        },
+        { timeout: 5000 }
+      );
     } else {
-      // Safari
-      const handle = window.setTimeout(callback, 2000);
-      cancelPending = () => window.clearTimeout(handle);
+      timeoutHandle = window.setTimeout(() => {
+        if (!cancelled) callback();
+      }, 2000);
     }
   };
 
-  if (document.readyState === "complete") run();
-  else window.addEventListener("load", run, { once: true });
+  if (document.readyState === "complete") {
+    run();
+  } else {
+    window.addEventListener("load", run, { once: true });
+  }
 
   return () => {
     cancelled = true;
+
     window.removeEventListener("load", run);
-    cancelPending();
+
+    if (idleHandle !== undefined && "cancelIdleCallback" in window) {
+      window.cancelIdleCallback(idleHandle);
+    }
+
+    if (timeoutHandle !== undefined) {
+      window.clearTimeout(timeoutHandle);
+    }
   };
 }
 
-const prefersLessData = () => Boolean(navigator.connection?.saveData);
-
-const isTargetedByHash = (id) =>
-  Boolean(id) &&
-  typeof window !== "undefined" &&
-  window.location.hash === `#${id}`;
-
 // --------------------------------------------------
-// Skeleton: mirrors Section's padding and header so the swap doesn't shift layout
+// Section Skeleton
 // --------------------------------------------------
 
 function SectionSkeleton() {
-  const bar = "animate-pulse rounded-lg bg-surface-raised motion-reduce:animate-none";
+  const bar =
+    "animate-pulse rounded-lg bg-surface-raised motion-reduce:animate-none";
 
   return (
     <div
@@ -64,18 +100,26 @@ function SectionSkeleton() {
       className="px-4 py-16 sm:px-6 sm:py-20 lg:px-8 lg:py-24"
     >
       <div className="mx-auto w-full max-w-6xl">
-        {/* Header: eyebrow, title, subtitle */}
+        {/* Section heading placeholder */}
         <div className="mx-auto mb-10 flex max-w-2xl flex-col items-center gap-3 sm:mb-12">
           <div className={`h-3 w-28 ${bar}`} />
+
           <div className={`h-9 w-56 max-w-full ${bar}`} />
+
           <div className={`h-4 w-full max-w-md ${bar}`} />
         </div>
 
+        {/* Content placeholder */}
         <div className="grid gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
           {[0, 1, 2].map((item) => (
             <div
               key={item}
-              className="h-44 animate-pulse rounded-2xl border border-default bg-surface motion-reduce:animate-none"
+              className="
+                h-44 animate-pulse
+                rounded-2xl border border-default
+                bg-surface
+                motion-reduce:animate-none
+              "
             />
           ))}
         </div>
@@ -85,38 +129,66 @@ function SectionSkeleton() {
 }
 
 // --------------------------------------------------
-// Per-section error boundary: a failed chunk shouldn't replace the whole page
+// Section Error Boundary
 // --------------------------------------------------
 
 class SectionErrorBoundary extends ReactComponent {
-  state = { hasError: false };
+  state = {
+    hasError: false,
+  };
 
   static getDerivedStateFromError() {
-    return { hasError: true };
+    return {
+      hasError: true,
+    };
   }
 
   componentDidCatch(error) {
-    console.error("[DeferredSection] Section failed to load:", error);
+    console.error(
+      "[DeferredSection] Failed to render section:",
+      error
+    );
   }
 
   render() {
-    if (!this.state.hasError) return this.props.children;
+    if (!this.state.hasError) {
+      return this.props.children;
+    }
 
     return (
       <div
         role="alert"
-        className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-16 text-center sm:px-6 sm:py-20 lg:px-8 lg:py-24"
+        className="
+          mx-auto flex max-w-6xl flex-col
+          items-center gap-3 px-4 py-16
+          text-center sm:px-6 sm:py-20
+          lg:px-8 lg:py-24
+        "
       >
         <p className="text-base font-semibold text-strong">
           This section couldn’t load.
         </p>
+
         <p className="max-w-md text-sm leading-6 text-muted">
-          Check your connection and reload the page to try again.
+          Check your internet connection and try again.
         </p>
+
         <button
           type="button"
           onClick={() => window.location.reload()}
-          className={`mt-2 inline-flex h-11 items-center justify-center rounded-full border border-default bg-surface px-6 text-sm font-semibold text-strong shadow-sm transition-[border-color,background-color,color] duration-300 hover:border-accent/40 hover:bg-accent/10 hover:text-accent ${FOCUS_RING}`}
+          className={`
+            mt-2 inline-flex h-11
+            items-center justify-center
+            rounded-full border border-default
+            bg-surface px-6
+            text-sm font-semibold text-strong
+            shadow-sm
+            transition-colors duration-200
+            hover:border-accent/40
+            hover:bg-accent/10
+            hover:text-accent
+            ${FOCUS_RING}
+          `}
         >
           Reload page
         </button>
@@ -125,8 +197,10 @@ class SectionErrorBoundary extends ReactComponent {
   }
 }
 
-// Mounts only once the lazy section has actually rendered (a suspended
-// <Suspense> boundary commits none of its children), so it marks "ready".
+// --------------------------------------------------
+// Ready Signal
+// --------------------------------------------------
+
 function ReadySignal({ onReady }) {
   useEffect(() => {
     onReady();
@@ -136,101 +210,144 @@ function ReadySignal({ onReady }) {
 }
 
 // --------------------------------------------------
-// DeferredSection
+// Deferred Section
 // --------------------------------------------------
 
-/**
- * Renders a below-the-fold section only when it nears the viewport.
- *
- * Props (unchanged): id, Component, minHeight
- * - id: the anchor id (Navbar and Footer look this up with getElementById).
- * - Component: a lazy component; use lazyWithPreload for idle prefetching.
- * - minHeight: a Tailwind class (e.g. "min-h-[640px]") that reserves space
- *   until the section is rendered, then is released so it can't leave a gap.
- *
- * New, optional:
- * - background: same class as the real section ("bg-canvas" | "bg-canvas-alt")
- *   so the placeholder doesn't flash a different color.
- * - rootMargin: how early to start loading (default 600px above/below).
- *
- * Never wrap above-the-fold content (the Hero) in this.
- */
 function DeferredSection({
   id,
   Component,
-  minHeight,
+  minHeight = "",
   background = "",
-  rootMargin = "600px 0px",
+  rootMargin = DEFAULT_ROOT_MARGIN,
 }) {
   const sectionRef = useRef(null);
 
-  // Without IntersectionObserver, or when a hash link targets this section, load now
+  // Load immediately when:
+  // 1. IntersectionObserver is unavailable.
+  // 2. The current URL directly targets this section.
   const [isVisible, setIsVisible] = useState(
-    () => typeof IntersectionObserver === "undefined" || isTargetedByHash(id)
+    () =>
+      typeof IntersectionObserver === "undefined" ||
+      isTargetedByHash(id)
   );
+
   const [isReady, setIsReady] = useState(false);
 
-  const markReady = useCallback(() => setIsReady(true), []);
+  // Stable callback to prevent unnecessary effect execution.
+  const markReady = useCallback(() => {
+    setIsReady(true);
+  }, []);
 
-  // Viewport-based loading
+  // ------------------------------------------------
+  // Viewport-based loading and hash navigation
+  // ------------------------------------------------
+
   useEffect(() => {
     const node = sectionRef.current;
-    if (isVisible || !node) return undefined;
 
-    const reveal = () => setIsVisible(true);
+    if (!node || isVisible) return undefined;
 
+    const reveal = () => {
+      setIsVisible(true);
+    };
+
+    // Start loading when the section approaches the viewport.
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) {
+        const shouldReveal = entries.some(
+          (entry) => entry.isIntersecting
+        );
+
+        if (shouldReveal) {
           reveal();
           observer.disconnect();
         }
       },
-      { rootMargin }
+      {
+        rootMargin,
+        threshold: 0,
+      }
     );
+
     observer.observe(node);
 
-    const handleHashChange = () => {
-      if (isTargetedByHash(id)) reveal();
+    // Support direct hash navigation and browser history.
+    const handleNavigation = () => {
+      if (isTargetedByHash(id)) {
+        reveal();
+      }
     };
-    window.addEventListener("hashchange", handleHashChange);
+
+    window.addEventListener("hashchange", handleNavigation);
+    window.addEventListener("popstate", handleNavigation);
 
     return () => {
       observer.disconnect();
-      window.removeEventListener("hashchange", handleHashChange);
-    };
-  }, [isVisible, rootMargin, id]);
 
-  // Download the chunk during idle time, long before the section is needed
+      window.removeEventListener("hashchange", handleNavigation);
+      window.removeEventListener("popstate", handleNavigation);
+    };
+  }, [id, isVisible, rootMargin]);
+
+  // ------------------------------------------------
+  // Idle preloading
+  // ------------------------------------------------
+
   useEffect(() => {
-    if (isVisible || !Component?.preload || prefersLessData()) return undefined;
+    if (
+      isVisible ||
+      !Component?.preload ||
+      prefersLessData()
+    ) {
+      return undefined;
+    }
 
     return scheduleIdle(() => {
-      Component.preload().catch(() => {}); // a failed prefetch retries on render
+      Component.preload().catch((error) => {
+        // The component can still retry when it is rendered.
+        console.warn(
+          `[DeferredSection] Prefetch failed for "${id}":`,
+          error
+        );
+      });
     });
-  }, [Component, isVisible]);
+  }, [Component, id, isVisible]);
+
+  // ------------------------------------------------
+  // Wrapper styles
+  // ------------------------------------------------
 
   const wrapperClass = [
-    "scroll-mt-[84px]", // keeps hash links clear of the fixed Navbar
+    NAVBAR_OFFSET,
     background,
-    !isReady && minHeight, // reserve space until the real section has rendered
+    !isReady && minHeight,
   ]
     .filter(Boolean)
     .join(" ");
 
+  // ------------------------------------------------
+  // Render
+  // ------------------------------------------------
+
   return (
-    <div id={id} ref={sectionRef} aria-busy={!isReady} className={wrapperClass}>
+    <section
+      id={id}
+      ref={sectionRef}
+      aria-busy={!isReady}
+      className={wrapperClass}
+    >
       {isVisible ? (
         <SectionErrorBoundary>
           <Suspense fallback={<SectionSkeleton />}>
-            <Component id={null} />
+            <Component />
+
             <ReadySignal onReady={markReady} />
           </Suspense>
         </SectionErrorBoundary>
       ) : (
         <SectionSkeleton />
       )}
-    </div>
+    </section>
   );
 }
 

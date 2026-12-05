@@ -1,69 +1,107 @@
+
 import { useEffect, useRef, useState } from "react";
-import { LazyMotion, MotionConfig, domAnimation, m } from "framer-motion";
-import { FiArrowLeft, FiHome } from "react-icons/fi";
+import {
+  LazyMotion,
+  MotionConfig,
+  domAnimation,
+  m,
+} from "framer-motion";
+import {
+  FiArrowLeft,
+  FiArrowRight,
+  FiCode,
+  FiHome,
+} from "react-icons/fi";
 
 // --------------------------------------------------
-// Config
+// Configuration
 // --------------------------------------------------
 
 const HOME_PATH = "/";
+const MAX_PATH_LENGTH = 48;
 
-// Real section anchors from the portfolio (same ids as the Navbar)
 const QUICK_LINKS = [
   { href: "/#skills", label: "Skills" },
   { href: "/#projects", label: "Projects" },
   { href: "/#contact", label: "Contact" },
 ];
 
-const MAX_PATH_LENGTH = 40;
+// --------------------------------------------------
+// Styles
+// --------------------------------------------------
 
-// --------------------------------------------------
-// Shared styles (kept in sync with Navbar, Hero, Contact)
-// --------------------------------------------------
+const GLASS =
+  "border border-white/[0.08] bg-[#101827]/80 backdrop-blur-xl";
 
 const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950";
+  "focus-visible:outline-none focus-visible:ring-2 " +
+  "focus-visible:ring-blue-500 focus-visible:ring-offset-2 " +
+  "focus-visible:ring-offset-[#080d18]";
 
 const BUTTON_BASE =
-  "group relative inline-flex h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-full px-6 text-sm font-semibold sm:w-auto " +
-  "transition-[transform,border-color,background-color,color,box-shadow] duration-300 ease-out " +
+  "group relative inline-flex h-12 w-full items-center justify-center gap-2.5 " +
+  "overflow-hidden rounded-full px-6 text-sm font-semibold sm:w-auto " +
+  "transition-all duration-300 ease-out " +
   "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] " +
-  "motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100 " +
+  "motion-reduce:transform-none motion-reduce:transition-none " +
   FOCUS_RING;
 
-// Same blue -> indigo gradient as the Navbar resume button
 const BUTTON_PRIMARY =
-  `${BUTTON_BASE} border border-white/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white ` +
-  "shadow-[0_0_0_1px_rgba(37,99,235,0.15),0_6px_20px_-4px_rgba(37,99,235,0.55),inset_0_1px_0_rgba(255,255,255,0.25)] " +
-  "hover:shadow-[0_0_0_1px_rgba(37,99,235,0.25),0_12px_28px_-4px_rgba(37,99,235,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]";
+  `${BUTTON_BASE} border border-blue-400/20 ` +
+  "bg-blue-600 text-white " +
+  "shadow-[0_6px_24px_rgba(37,99,235,0.22)] " +
+  "hover:border-blue-300/40 hover:bg-blue-500 " +
+  "hover:shadow-[0_10px_30px_rgba(37,99,235,0.3)]";
 
 const BUTTON_SECONDARY =
-  `${BUTTON_BASE} border border-default bg-surface text-strong shadow-sm ` +
-  "hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-md";
+  `${BUTTON_BASE} ${GLASS} text-slate-300 ` +
+  "shadow-[0_6px_24px_rgba(0,0,0,0.15)] " +
+  "hover:border-white/15 hover:bg-white/[0.06] hover:text-white";
 
 // --------------------------------------------------
-// Animation (opacity + small transforms; MotionConfig disables transforms
-// for visitors who prefer reduced motion)
+// Animation
 // --------------------------------------------------
 
 const EASE = [0.22, 1, 0.36, 1];
 
 const containerVariants = {
   hidden: {},
-  visible: { transition: { staggerChildren: 0.08, delayChildren: 0.05 } },
+  visible: {
+    transition: {
+      staggerChildren: 0.08,
+      delayChildren: 0.08,
+    },
+  },
 };
 
 const fadeUp = {
-  hidden: { opacity: 0, y: 16 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.55, ease: EASE } },
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: EASE,
+    },
+  },
 };
 
 const digitVariants = {
-  hidden: { opacity: 0, y: 24 },
+  hidden: {
+    opacity: 0,
+    y: 22,
+  },
   visible: (index) => ({
     opacity: 1,
     y: 0,
-    transition: { duration: 0.6, ease: EASE, delay: 0.15 + index * 0.1 },
+    transition: {
+      duration: 0.6,
+      delay: 0.12 + index * 0.1,
+      ease: EASE,
+    },
   }),
 };
 
@@ -74,7 +112,7 @@ const digitVariants = {
 function getRequestedPath() {
   if (typeof window === "undefined") return "/";
 
-  const { pathname } = window.location;
+  const pathname = window.location.pathname;
 
   return pathname.length > MAX_PATH_LENGTH
     ? `${pathname.slice(0, MAX_PATH_LENGTH)}…`
@@ -83,13 +121,13 @@ function getRequestedPath() {
 
 function hasSameOriginHistory() {
   if (typeof window === "undefined") return false;
-  if (window.history.length <= 1) return false;
 
-  // Only go back if the previous page is on this site; otherwise "back" would
-  // send the visitor to an unrelated website or an empty tab.
+  if (window.history.length <= 1 || !document.referrer) {
+    return false;
+  }
+
   try {
     return (
-      document.referrer !== "" &&
       new URL(document.referrer).origin === window.location.origin
     );
   } catch {
@@ -98,56 +136,106 @@ function hasSameOriginHistory() {
 }
 
 // --------------------------------------------------
-// Illustration: a minimal browser window showing the failed request
+// Browser Illustration
 // --------------------------------------------------
 
 function ErrorIllustration({ path }) {
   return (
-    // Purely decorative: the <h1> and text below carry the meaning
-    <div aria-hidden="true" className="relative mx-auto w-full max-w-md">
-      {/* Soft brand glow */}
-      <div className="absolute -inset-6 -z-10 rounded-[2rem] bg-gradient-to-br from-blue-600/20 to-indigo-600/20 blur-3xl" />
+    <div
+      aria-hidden="true"
+      className="relative mx-auto w-full max-w-[430px]"
+    >
+      {/* Background glow */}
+      <div className="absolute -inset-8 -z-10 rounded-full bg-blue-600/[0.12] blur-[70px]" />
+      <div className="absolute -inset-4 -z-10 rounded-full bg-indigo-500/[0.08] blur-[55px]" />
 
       <m.div
-        animate={{ y: [0, -8, 0] }}
-        transition={{ duration: 6, ease: "easeInOut", repeat: Infinity }}
-        className="overflow-hidden rounded-2xl border border-default bg-surface shadow-[0_0_0_1px_rgba(15,23,42,0.04),0_2px_8px_rgba(15,23,42,0.06),0_24px_48px_-12px_rgba(15,23,42,0.18)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_8px_rgba(0,0,0,0.3),0_24px_48px_-12px_rgba(0,0,0,0.6)]"
+        animate={{ y: [0, -7, 0] }}
+        transition={{
+          duration: 6,
+          ease: "easeInOut",
+          repeat: Infinity,
+        }}
+        className="overflow-hidden rounded-2xl border border-white/[0.09] bg-[#0d1421]/95 text-left shadow-[0_24px_80px_rgba(0,0,0,0.4)]"
       >
-        {/* Window bar */}
-        <div className="flex items-center gap-3 border-b border-default bg-canvas-alt px-4 py-3">
-          <div className="flex gap-1.5">
+        {/* Browser header */}
+        <div className="flex items-center gap-3 border-b border-white/[0.07] bg-white/[0.025] px-4 py-3">
+          <div className="flex shrink-0 items-center gap-1.5">
             <span className="h-2.5 w-2.5 rounded-full bg-red-400/70" />
             <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
             <span className="h-2.5 w-2.5 rounded-full bg-emerald-400/70" />
           </div>
 
-          <div className="min-w-0 flex-1 truncate rounded-full border border-default bg-surface px-3 py-1 text-left font-mono text-[11px] text-muted">
-            {path}
+          <div className="flex min-w-0 flex-1 items-center justify-center">
+            <div className="flex w-full max-w-[230px] items-center justify-center gap-2 rounded-lg border border-white/[0.07] bg-black/20 px-3 py-1.5">
+              <FiCode className="h-3 w-3 shrink-0 text-blue-400" />
+
+              <span className="truncate font-mono text-[10px] text-slate-400 sm:text-[11px]">
+                {path}
+              </span>
+            </div>
           </div>
+
+          <span className="w-[38px] shrink-0" />
         </div>
 
-        {/* Window body */}
-        <div className="px-6 pb-7 pt-8 sm:px-8 sm:pb-9 sm:pt-10">
-          <div className="flex items-center justify-center gap-1 text-7xl font-extrabold leading-none tracking-tighter sm:text-8xl">
+        {/* Browser content */}
+        <div className="px-5 pb-7 pt-7 sm:px-8 sm:pb-9 sm:pt-8">
+          {/* Terminal label */}
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+              <span className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-500">
+                Request Status
+              </span>
+            </div>
+
+            <span className="rounded-md border border-red-400/15 bg-red-400/[0.07] px-2 py-1 font-mono text-[9px] text-red-400">
+              FAILED
+            </span>
+          </div>
+
+          {/* 404 digits */}
+          <div className="flex items-center justify-center gap-1 font-mono text-[88px] font-bold leading-none tracking-[-0.09em] sm:text-[112px]">
             {["4", "0", "4"].map((digit, index) => (
               <m.span
-                key={index}
+                key={`${digit}-${index}`}
                 custom={index}
                 variants={digitVariants}
-                className="bg-gradient-to-br from-blue-600 to-indigo-600 bg-clip-text text-transparent"
+                className="bg-gradient-to-b from-blue-300 via-blue-500 to-indigo-600 bg-clip-text text-transparent"
               >
                 {digit}
               </m.span>
             ))}
           </div>
 
-          <p className="mt-6 text-left font-mono text-xs leading-6 text-muted sm:text-[13px]">
-            <span className="text-accent">GET</span> {path}
-            <br />
-            <span className="text-red-500 dark:text-red-400">
+          {/* Terminal response */}
+          <div className="mt-6 space-y-2 rounded-xl border border-white/[0.06] bg-black/20 p-4 font-mono text-[11px] leading-6 sm:text-xs">
+            <p className="break-all text-slate-500">
+              <span className="mr-2 text-blue-400">$</span>
+              GET {path}
+            </p>
+
+            <p className="flex items-center gap-2 text-red-400">
+              <span className="text-red-400/60">!</span>
               404 Not Found
-            </span>
-          </p>
+            </p>
+
+            <p className="text-slate-500">
+              The requested resource could not be located.
+            </p>
+          </div>
+        </div>
+
+        {/* Bottom status bar */}
+        <div className="flex items-center justify-between border-t border-white/[0.06] bg-white/[0.02] px-4 py-2.5">
+          <span className="font-mono text-[9px] text-slate-600">
+            HTTP / 1.1
+          </span>
+
+          <span className="font-mono text-[9px] text-slate-500">
+            STATUS: 404
+          </span>
         </div>
       </m.div>
     </div>
@@ -155,100 +243,120 @@ function ErrorIllustration({ path }) {
 }
 
 // --------------------------------------------------
-// Main page
+// Main Component
 // --------------------------------------------------
 
 export default function NotFound() {
   const headingRef = useRef(null);
   const [path] = useState(getRequestedPath);
 
-  // Keep the original document title behavior
+  // Update document title
   useEffect(() => {
     const previousTitle = document.title;
-    document.title = "Page not found | Mehedi Robi";
+
+    document.title = "404 — Page Not Found | Mehedi Robi";
 
     return () => {
       document.title = previousTitle;
     };
   }, []);
 
-  // Move focus to the heading so screen readers announce the new page
+  // Accessibility: focus the page heading
   useEffect(() => {
     headingRef.current?.focus({ preventScroll: true });
   }, []);
 
+  // Navigate back safely
   const handleGoBack = () => {
     if (hasSameOriginHistory()) {
       window.history.back();
-    } else {
-      window.location.assign(HOME_PATH);
+      return;
     }
+
+    window.location.assign(HOME_PATH);
   };
 
   return (
-    // FIX: `m` components only animate inside a LazyMotion provider. This page can
-    // render outside the app's provider (router error/catch-all route), so it
-    // brings its own. Without it, every `m` element stays at its `hidden`
-    // state (opacity: 0) forever.
     <LazyMotion features={domAnimation}>
       <MotionConfig reducedMotion="user">
-        <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-canvas px-4 py-16 text-strong sm:px-6">
-          {/* Background: soft brand glows + faint grid that fades out toward the edges */}
+        <main className="relative isolate grid min-h-dvh place-items-center overflow-hidden bg-[#080d18] px-4 py-14 text-white selection:bg-blue-500/30 sm:px-6 sm:py-16">
+
+          {/* Background */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 -z-10"
+            className="pointer-events-none absolute inset-0 -z-10 overflow-hidden"
           >
-            <div className="absolute -top-24 right-0 h-72 w-72 rounded-full bg-blue-600/10 blur-3xl sm:h-96 sm:w-96" />
-            <div className="absolute -bottom-24 left-0 h-72 w-72 rounded-full bg-indigo-600/10 blur-3xl sm:h-96 sm:w-96" />
-            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(100,116,139,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(100,116,139,0.08)_1px,transparent_1px)] bg-[size:3rem_3rem] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)]" />
+            {/* Blue ambient glow */}
+            <div className="absolute -right-40 -top-40 h-[420px] w-[420px] rounded-full bg-blue-600/[0.10] blur-[120px] sm:h-[520px] sm:w-[520px]" />
+
+            <div className="absolute -bottom-48 -left-40 h-[420px] w-[420px] rounded-full bg-indigo-600/[0.09] blur-[120px] sm:h-[520px] sm:w-[520px]" />
+
+            {/* Subtle developer grid */}
+            <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(148,163,184,0.035)_1px,transparent_1px),linear-gradient(to_bottom,rgba(148,163,184,0.035)_1px,transparent_1px)] bg-[size:44px_44px] [mask-image:radial-gradient(ellipse_at_center,black_20%,transparent_80%)]" />
+
+            {/* Top gradient */}
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#080d18] to-transparent" />
           </div>
 
+          {/* Main content */}
           <m.div
             variants={containerVariants}
             initial="hidden"
             animate="visible"
-            className="w-full max-w-xl text-center"
+            className="mx-auto w-full max-w-2xl text-center"
           >
+            {/* Illustration */}
             <m.div variants={fadeUp}>
               <ErrorIllustration path={path} />
             </m.div>
 
-            <m.p
+            {/* Error label */}
+            <m.div
               variants={fadeUp}
-              className="mt-10 text-sm font-semibold uppercase tracking-[0.18em] text-accent"
+              className="mt-9 flex justify-center"
             >
-              Error 404
-            </m.p>
+              <span className="inline-flex items-center gap-2 rounded-full border border-blue-400/15 bg-blue-400/[0.06] px-3.5 py-1.5 font-mono text-[11px] font-medium tracking-wide text-blue-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-[0_0_10px_rgba(96,165,250,0.7)]" />
+                ERROR_CODE: 404
+              </span>
+            </m.div>
 
+            {/* Heading */}
             <m.h1
               ref={headingRef}
               tabIndex={-1}
               variants={fadeUp}
-              className="mt-3 text-balance text-3xl font-bold tracking-tight text-strong outline-none sm:text-4xl"
+              className="mt-5 text-balance text-3xl font-bold tracking-tight text-white outline-none sm:text-4xl md:text-[42px]"
             >
-              Page not found
+              Page not found<span className="text-blue-400">.</span>
             </m.h1>
 
+            {/* Description */}
             <m.p
               variants={fadeUp}
-              className="mx-auto mt-4 max-w-md text-pretty text-base leading-7 text-muted sm:text-lg sm:leading-8"
+              className="mx-auto mt-4 max-w-md text-pretty text-sm leading-7 text-slate-400 sm:text-base sm:leading-8"
             >
-              The page you&rsquo;re looking for doesn&rsquo;t exist or may have
-              been moved. Let&rsquo;s get you back on track.
+              Looks like this page went missing. The link may be
+              incorrect, or the page might have been moved or removed.
             </m.p>
 
+            {/* Actions */}
             <m.div
               variants={fadeUp}
-              className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row"
+              className="mx-auto mt-8 flex w-full max-w-md flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row"
             >
               <a href={HOME_PATH} className={BUTTON_PRIMARY}>
-                {/* Deeper gradient crossfades in on hover (never lighter) */}
-                <span
+                <FiHome
                   aria-hidden="true"
-                  className="absolute inset-0 bg-gradient-to-r from-blue-700 to-indigo-700 opacity-0 transition-opacity duration-300 group-hover:opacity-100"
+                  className="h-4 w-4"
                 />
-                <FiHome aria-hidden="true" className="relative z-10 h-4 w-4" />
-                <span className="relative z-10">Back to Home</span>
+
+                <span>Back to Home</span>
+
+                <FiArrowRight
+                  aria-hidden="true"
+                  className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 motion-reduce:group-hover:translate-x-0"
+                />
               </a>
 
               <button
@@ -258,34 +366,51 @@ export default function NotFound() {
               >
                 <FiArrowLeft
                   aria-hidden="true"
-                  className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-0.5 motion-reduce:group-hover:translate-x-0"
+                  className="h-4 w-4 transition-transform duration-300 group-hover:-translate-x-1 motion-reduce:group-hover:translate-x-0"
                 />
-                Go Back
+
+                <span>Go Back</span>
               </button>
             </m.div>
 
+            {/* Quick navigation */}
             <m.nav
               variants={fadeUp}
               aria-label="Portfolio sections"
-              className="mt-10 border-t border-default pt-6"
+              className="mx-auto mt-11 max-w-md border-t border-white/[0.07] pt-6"
             >
-              <p className="text-xs font-medium text-muted">
-                Or jump straight to
+              <p className="font-mono text-[10px] uppercase tracking-[0.16em] text-slate-600">
+                Explore other sections
               </p>
 
-              <ul className="mt-3 flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+              <ul className="mt-4 flex flex-wrap items-center justify-center gap-x-7 gap-y-3">
                 {QUICK_LINKS.map(({ href, label }) => (
                   <li key={href}>
                     <a
                       href={href}
-                      className={`relative rounded-sm py-1 text-sm font-medium text-muted transition-colors duration-200 hover:text-strong after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:after:scale-x-100 motion-reduce:after:transition-none ${FOCUS_RING}`}
+                      className={`group inline-flex items-center gap-1.5 rounded-sm py-1 text-sm font-medium text-slate-400 transition-colors duration-200 hover:text-blue-300 ${FOCUS_RING}`}
                     >
-                      {label}
+                      <span>{label}</span>
+
+                      <FiArrowRight
+                        aria-hidden="true"
+                        className="h-3 w-3 opacity-0 -translate-x-1 transition-all duration-200 group-hover:translate-x-0 group-hover:opacity-100"
+                      />
                     </a>
                   </li>
                 ))}
               </ul>
             </m.nav>
+
+            {/* Footer */}
+            <m.p
+              variants={fadeUp}
+              className="mt-9 font-mono text-[10px] tracking-wide text-slate-600"
+            >
+              <span className="text-blue-500/70">{"<"}</span>
+              Built with care by Mehedi Robi
+              <span className="text-blue-500/70">{" />"}</span>
+            </m.p>
           </m.div>
         </main>
       </MotionConfig>

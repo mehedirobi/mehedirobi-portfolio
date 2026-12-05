@@ -1,7 +1,9 @@
+
 import {
   useCallback,
   useEffect,
   useId,
+  useLayoutEffect,
   useRef,
   useState,
 } from "react";
@@ -25,7 +27,10 @@ import {
   FiX,
 } from "react-icons/fi";
 
+// ==================================================
 // Configuration
+// ==================================================
+
 const NAV_ITEMS = [
   { id: "home", label: "Home", icon: FiHome },
   { id: "skills", label: "Skills", icon: FiCode },
@@ -36,20 +41,29 @@ const NAV_ITEMS = [
 
 const NAV_IDS = NAV_ITEMS.map((item) => item.id);
 
-const RESUME_PATH =
-  `${import.meta.env.BASE_URL}Mehedi_Hasan_Robi_Resume.pdf`;
-
 const RESUME_FILENAME = "Mehedi_Hasan_Robi_Resume.pdf";
+const RESUME_PATH = `${import.meta.env.BASE_URL}${RESUME_FILENAME}`;
 
 const HEADER_OFFSET = 105;
+const ACTIVATION_OFFSET = 8;
 const DESKTOP_QUERY = "(min-width: 1024px)";
 
+const ANIMATION_EASE = [0.22, 1, 0.36, 1];
+
+// ==================================================
 // Shared Styles
+// ==================================================
+
 const GLASS = `
   border border-white/[0.09]
   bg-[#101827]/95
   backdrop-blur-2xl
   shadow-[0_8px_32px_rgba(0,0,0,0.35)]
+`;
+
+const GLASS_HOVER = `
+  hover:border-blue-400/20
+  hover:shadow-[0_8px_35px_rgba(37,99,235,0.10)]
 `;
 
 const FOCUS_RING = `
@@ -60,65 +74,116 @@ const FOCUS_RING = `
   focus-visible:ring-offset-[#080d18]
 `;
 
+// ==================================================
+// Hash & Section Helpers
+// ==================================================
+
+function getSectionFromHash() {
+  const hash = decodeURIComponent(
+    window.location.hash.slice(1)
+  );
+
+  return NAV_IDS.includes(hash) ? hash : "home";
+}
+
+function getSectionElement(id) {
+  return document.getElementById(id);
+}
+
+function getSectionPosition(id) {
+  const section = getSectionElement(id);
+
+  if (!section) return null;
+
+  return (
+    section.getBoundingClientRect().top +
+    window.scrollY
+  );
+}
+
+function getCurrentSection() {
+  const scrollY = window.scrollY;
+
+  const sections = NAV_IDS.map((id) => {
+    const top = getSectionPosition(id);
+
+    return top === null ? null : { id, top };
+  })
+    .filter(Boolean)
+    .sort((a, b) => a.top - b.top);
+
+  if (!sections.length) return "home";
+
+  const maxScroll =
+    document.documentElement.scrollHeight -
+    window.innerHeight;
+
+  // At the bottom, the final section is active.
+  if (maxScroll > 0 && scrollY >= maxScroll - 4) {
+    return sections[sections.length - 1].id;
+  }
+
+  const activationPoint =
+    scrollY + HEADER_OFFSET + ACTIVATION_OFFSET;
+
+  let current = sections[0].id;
+
+  for (const section of sections) {
+    if (section.top <= activationPoint) {
+      current = section.id;
+    } else {
+      break;
+    }
+  }
+
+  return current;
+}
+
+// Wait for document and fonts before calculating positions.
+async function waitForPageReady() {
+  if (document.readyState !== "complete") {
+    await new Promise((resolve) => {
+      window.addEventListener("load", resolve, {
+        once: true,
+      });
+    });
+  }
+
+  if (document.fonts?.ready) {
+    await document.fonts.ready;
+  }
+}
+
+function nextFrame() {
+  return new Promise((resolve) => {
+    requestAnimationFrame(resolve);
+  });
+}
+
+// ==================================================
 // Active Section Hook
-function useActiveSection() {
-  const [active, setActive] = useState("home");
+// ==================================================
+
+function useActiveSection(initialSection) {
+  const [active, setActive] = useState(initialSection);
 
   const frameRef = useRef(null);
-  const navigationLockRef = useRef(false);
+  const lockRef = useRef(false);
   const releaseTimerRef = useRef(null);
 
   const updateActiveSection = useCallback(() => {
-    const scrollY = window.scrollY;
+    if (lockRef.current) return;
 
-    const sections = NAV_IDS
-      .map((id) => {
-        const element = document.getElementById(id);
+    const nextActive = getCurrentSection();
 
-        if (!element) return null;
-
-        const rect = element.getBoundingClientRect();
-
-        return {
-          id,
-          top: rect.top + scrollY,
-          bottom: rect.bottom + scrollY,
-        };
-      })
-      .filter(Boolean)
-      .sort((a, b) => a.top - b.top);
-
-    if (!sections.length) return;
-
-    const isAtBottom =
-      window.innerHeight + scrollY >=
-      document.documentElement.scrollHeight - 5;
-
-    if (isAtBottom) {
-      setActive(sections[sections.length - 1].id);
-      return;
-    }
-
-    const activationPoint = scrollY + HEADER_OFFSET + 5;
-
-    let current = sections[0].id;
-
-    for (const section of sections) {
-      if (section.top <= activationPoint) {
-        current = section.id;
-      } else {
-        break;
-      }
-    }
-
-    setActive(current);
+    setActive((previous) =>
+      previous === nextActive ? previous : nextActive
+    );
   }, []);
 
-  // Schedule active section calculation.
   const scheduleUpdate = useCallback(() => {
-    if (navigationLockRef.current) return;
-
-    if (frameRef.current) return;
+    if (lockRef.current) return;
+    if (frameRef.current !== null) return;
 
     frameRef.current = requestAnimationFrame(() => {
       frameRef.current = null;
@@ -126,36 +191,40 @@ function useActiveSection() {
     });
   }, [updateActiveSection]);
 
-  // Immediately activate the selected navigation item.
   const activateSection = useCallback((id) => {
-    window.clearTimeout(releaseTimerRef.current);
+    if (!NAV_IDS.includes(id)) return;
 
-    navigationLockRef.current = true;
+    clearTimeout(releaseTimerRef.current);
 
+    lockRef.current = true;
     setActive(id);
-  }, []);
-
-  // Release programmatic navigation lock after scrolling.
-  const releaseNavigationLock = useCallback(() => {
-    window.clearTimeout(releaseTimerRef.current);
-
-    navigationLockRef.current = false;
-
-    updateActiveSection();
-  }, [updateActiveSection]);
-
-  const finishNavigation = useCallback(() => {
-    window.clearTimeout(releaseTimerRef.current);
 
     // Fallback for browsers without scrollend support.
     releaseTimerRef.current = window.setTimeout(() => {
-      releaseNavigationLock();
+      lockRef.current = false;
+      setActive(getCurrentSection());
+    }, 1800);
+  }, []);
+
+  const releaseNavigationLock = useCallback(() => {
+    clearTimeout(releaseTimerRef.current);
+
+    lockRef.current = false;
+    setActive(getCurrentSection());
+  }, []);
+
+  const finishNavigation = useCallback(() => {
+    clearTimeout(releaseTimerRef.current);
+
+    releaseTimerRef.current = window.setTimeout(() => {
+      lockRef.current = false;
+      setActive(getCurrentSection());
     }, 180);
-  }, [releaseNavigationLock]);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
-      if (navigationLockRef.current) {
+      if (lockRef.current) {
         finishNavigation();
         return;
       }
@@ -164,7 +233,7 @@ function useActiveSection() {
     };
 
     const handleScrollEnd = () => {
-      if (navigationLockRef.current) {
+      if (lockRef.current) {
         releaseNavigationLock();
       } else {
         scheduleUpdate();
@@ -180,8 +249,20 @@ function useActiveSection() {
     });
 
     window.addEventListener("scrollend", handleScrollEnd);
-
     window.addEventListener("resize", handleResize);
+
+    // Recalculate after layout changes.
+    const observer = new ResizeObserver(() => {
+      scheduleUpdate();
+    });
+
+    observer.observe(document.documentElement);
+
+    NAV_IDS.forEach((id) => {
+      const section = getSectionElement(id);
+
+      if (section) observer.observe(section);
+    });
 
     updateActiveSection();
 
@@ -190,11 +271,13 @@ function useActiveSection() {
       window.removeEventListener("scrollend", handleScrollEnd);
       window.removeEventListener("resize", handleResize);
 
-      if (frameRef.current) {
+      observer.disconnect();
+
+      if (frameRef.current !== null) {
         cancelAnimationFrame(frameRef.current);
       }
 
-      window.clearTimeout(releaseTimerRef.current);
+      clearTimeout(releaseTimerRef.current);
     };
   }, [
     finishNavigation,
@@ -205,45 +288,41 @@ function useActiveSection() {
 
   return {
     active,
+    setActive,
     activateSection,
+    releaseNavigationLock,
     updateActiveSection,
   };
 }
 
+// ==================================================
 // Brand
+// ==================================================
+
 function Brand({ onClick }) {
   return (
     <m.a
-      href="/"
+      href="#home"
       onClick={onClick}
       aria-label="Mehedi Robi - Home"
       whileHover={{ y: -2 }}
       whileTap={{ scale: 0.97 }}
-      transition={{ duration: 0.25 }}
+      transition={{
+        duration: 0.25,
+        ease: ANIMATION_EASE,
+      }}
       className={`
         group pointer-events-auto
-        inline-flex h-12 items-center gap-3
-        rounded-full pr-3
+        inline-flex h-12 w-fit shrink-0
+        items-center justify-center
+        rounded-full px-3
+        ${GLASS}
+        ${GLASS_HOVER}
+        transition-all duration-300
+        motion-reduce:transition-none
         ${FOCUS_RING}
       `}
     >
-      <span
-        className="
-          grid h-10 w-10 shrink-0
-          place-items-center rounded-xl
-          border border-blue-400/20
-          bg-gradient-to-br
-          from-blue-500 via-blue-600 to-indigo-600
-          text-xs font-extrabold tracking-wider text-white
-          shadow-lg shadow-blue-500/20
-          transition-all duration-300
-          group-hover:scale-105
-          group-hover:shadow-blue-500/40
-        "
-      >
-        MR
-      </span>
-
       <span
         className="
           whitespace-nowrap text-[15px]
@@ -253,13 +332,22 @@ function Brand({ onClick }) {
         "
       >
         Mehedi{" "}
-        <span className="text-blue-400">Robi</span>
+        <span className="
+          text-blue-400
+          transition-colors duration-300
+          group-hover:text-blue-300
+        ">
+          Robi
+        </span>
       </span>
     </m.a>
   );
 }
 
+// ==================================================
 // Desktop Navigation Item
+// ==================================================
+
 function NavItem({ item, isActive, onClick }) {
   const Icon = item.icon;
 
@@ -276,6 +364,7 @@ function NavItem({ item, isActive, onClick }) {
         items-center gap-2 rounded-full
         px-4 text-[13px] font-semibold
         transition-colors duration-300
+        motion-reduce:transition-none
         ${FOCUS_RING}
         focus-visible:ring-offset-0
         ${
@@ -337,7 +426,10 @@ function NavItem({ item, isActive, onClick }) {
   );
 }
 
+// ==================================================
 // Desktop Navigation
+// ==================================================
+
 function DesktopNavigation({ active, onClick }) {
   return (
     <nav
@@ -345,10 +437,11 @@ function DesktopNavigation({ active, onClick }) {
       className={`
         pointer-events-auto hidden h-14
         items-center rounded-full p-1.5
-        lg:flex ${GLASS}
+        lg:flex
+        ${GLASS}
+        ${GLASS_HOVER}
         transition-all duration-300
-        hover:border-blue-400/20
-        hover:shadow-[0_8px_35px_rgba(37,99,235,0.10)]
+        motion-reduce:transition-none
       `}
     >
       <ul className="flex items-center gap-1">
@@ -366,8 +459,14 @@ function DesktopNavigation({ active, onClick }) {
   );
 }
 
+// ==================================================
 // Resume Button
-function ResumeButton({ variant = "header", onClick }) {
+// ==================================================
+
+function ResumeButton({
+  variant = "header",
+  onClick,
+}) {
   const isMenu = variant === "menu";
 
   return (
@@ -377,42 +476,41 @@ function ResumeButton({ variant = "header", onClick }) {
       onClick={onClick}
       aria-label="Download Resume PDF"
       title="Download Resume PDF"
-      whileHover={{ y: -2, scale: 1.02 }}
+      whileHover={{ y: -2 }}
       whileTap={{ scale: 0.96 }}
-      transition={{ duration: 0.2 }}
+      transition={{
+        duration: 0.25,
+        ease: ANIMATION_EASE,
+      }}
       className={`
         group pointer-events-auto
-        relative inline-flex h-11
+        relative inline-flex h-12 shrink-0
         items-center justify-center gap-2
         overflow-hidden rounded-full
-        border border-blue-400/20
-        bg-gradient-to-r from-blue-600 to-indigo-600
-        px-5 text-sm font-semibold text-white
-        shadow-lg shadow-blue-600/20
+        ${GLASS}
+        ${GLASS_HOVER}
+        text-sm font-semibold text-white
         transition-all duration-300
-        hover:border-blue-300/40
-        hover:from-blue-500 hover:to-indigo-500
-        hover:shadow-xl hover:shadow-blue-600/30
+        motion-reduce:transition-none
         ${FOCUS_RING}
         ${
           isMenu
-            ? "w-full"
-            : "w-11 px-0 sm:w-auto sm:px-5"
+            ? "w-full px-4"
+            : "w-11 px-0 sm:w-auto sm:px-4"
         }
       `}
     >
       <span
         aria-hidden="true"
         className="
-          absolute inset-0
-          bg-gradient-to-r from-indigo-500 to-blue-500
+          absolute inset-0 rounded-full
+          bg-blue-500/[0.06]
           opacity-0 transition-opacity duration-300
           group-hover:opacity-100
         "
       />
 
-      {/* Resume document icon */}
-      <span className="relative z-10 inline-flex">
+      <span className="relative z-10 inline-flex shrink-0">
         <FiFileText
           aria-hidden="true"
           className="
@@ -422,14 +520,13 @@ function ResumeButton({ variant = "header", onClick }) {
           "
         />
 
-        {/* Download indicator */}
         <FiDownload
           aria-hidden="true"
           className="
             absolute -bottom-1 -right-1
             h-2.5 w-2.5
-            rounded-full bg-indigo-600
-            text-white
+            rounded-full bg-[#101827]
+            text-blue-400
             transition-transform duration-300
             group-hover:translate-y-0.5
           "
@@ -439,6 +536,8 @@ function ResumeButton({ variant = "header", onClick }) {
       <span
         className={`
           relative z-10 whitespace-nowrap
+          transition-colors duration-300
+          group-hover:text-blue-300
           ${isMenu ? "" : "hidden sm:inline"}
         `}
       >
@@ -448,7 +547,10 @@ function ResumeButton({ variant = "header", onClick }) {
   );
 }
 
+// ==================================================
 // Mobile Navigation Item
+// ==================================================
+
 function MobileNavItem({
   item,
   isActive,
@@ -466,6 +568,7 @@ function MobileNavItem({
         items-center gap-3 rounded-xl
         border px-4 text-sm font-semibold
         transition-all duration-300
+        motion-reduce:transition-none
         ${FOCUS_RING}
         focus-visible:ring-offset-0
         ${
@@ -505,7 +608,10 @@ function MobileNavItem({
   );
 }
 
+// ==================================================
 // Mobile Menu Toggle
+// ==================================================
+
 function MenuToggle({
   open,
   onClick,
@@ -517,23 +623,22 @@ function MenuToggle({
       ref={buttonRef}
       type="button"
       onClick={onClick}
-      aria-label={
-        open ? "Close navigation" : "Open navigation"
-      }
+      aria-label={open ? "Close navigation" : "Open navigation"}
       aria-expanded={open}
       aria-controls={controlsId}
       whileTap={{ scale: 0.93 }}
       className={`
         pointer-events-auto
-        inline-flex h-11 w-11
+        inline-flex h-11 w-11 shrink-0
         items-center justify-center
         rounded-full text-slate-300
+        ${GLASS}
         transition-all duration-300
         hover:border-blue-400/20
         hover:bg-blue-500/10
         hover:text-blue-400
+        motion-reduce:transition-none
         lg:hidden
-        ${GLASS}
         ${FOCUS_RING}
       `}
     >
@@ -569,22 +674,34 @@ function MenuToggle({
   );
 }
 
+// ==================================================
 // Main Navbar
+// ==================================================
+
 export default function Navbar() {
   const menuId = useId();
   const menuButtonRef = useRef(null);
 
   const [open, setOpen] = useState(false);
 
+  // Read the hash immediately during the first render.
+  // This prevents the navbar from initially selecting Home
+  // when the browser is opened at /#skills or /#projects.
+  const initialSectionRef = useRef(getSectionFromHash());
+
   const {
     active,
     activateSection,
+    releaseNavigationLock,
     updateActiveSection,
-  } = useActiveSection();
+  } = useActiveSection(initialSectionRef.current);
 
   const reduceMotion = useReducedMotion();
 
-  // Close mobile menu.
+  // ------------------------------------------------
+  // Mobile Menu Controls
+  // ------------------------------------------------
+
   const closeMenu = useCallback((restoreFocus = false) => {
     setOpen(false);
 
@@ -593,99 +710,185 @@ export default function Navbar() {
     }
   }, []);
 
-  // Navigate to a specific section.
-  const navigateToSection = useCallback(
-    (id) => {
-      const section = document.getElementById(id);
+  // ------------------------------------------------
+  // Scroll to Section
+  // ------------------------------------------------
+
+  const scrollToSection = useCallback(
+    (
+      id,
+      {
+        updateHistory = true,
+        behavior = "smooth",
+      } = {}
+    ) => {
+      if (!NAV_IDS.includes(id)) return;
+
+      const section = getSectionElement(id);
 
       if (!section) {
         console.warn(
-          `Navbar: Section with id "${id}" was not found.`
+          `Navbar: Could not find section with id "${id}".`
         );
         return;
       }
 
-      // Immediately update active navigation.
       activateSection(id);
 
-      // Update URL without reloading the page.
-      const newUrl = `${window.location.pathname}${window.location.search}#${id}`;
+      // Keep the URL synchronized with navigation.
+      const targetHash = `#${id}`;
 
-      window.history.pushState(null, "", newUrl);
+      if (
+        updateHistory &&
+        window.location.hash !== targetHash
+      ) {
+        window.history.pushState(
+          { section: id },
+          "",
+          targetHash
+        );
+      }
 
-      // Calculate the exact scroll position.
       const targetPosition =
         section.getBoundingClientRect().top +
         window.scrollY -
         HEADER_OFFSET;
 
-      // Scroll to the selected section.
       window.scrollTo({
         top: Math.max(0, targetPosition),
-        behavior: reduceMotion ? "instant" : "smooth",
+        behavior: reduceMotion ? "auto" : behavior,
       });
 
-      // Close mobile menu.
       closeMenu(false);
     },
     [activateSection, closeMenu, reduceMotion]
   );
 
-  // Handle desktop and mobile navigation clicks.
+  // ------------------------------------------------
+  // Navigation Click Handler
+  // ------------------------------------------------
+
   const handleNavigation = useCallback(
     (event, id) => {
       event.preventDefault();
-
-      // If currently on another route, navigate to homepage first.
-      if (window.location.pathname !== "/") {
-        window.location.href = `/#${id}`;
-        return;
-      }
-
-      navigateToSection(id);
+      scrollToSection(id);
     },
-    [navigateToSection]
+    [scrollToSection]
   );
 
-  // Handle brand click.
+  // ------------------------------------------------
+  // Brand Click Handler
+  // ------------------------------------------------
+
   const handleBrandClick = useCallback(
     (event) => {
-      // Let normal navigation handle other routes.
-      if (window.location.pathname !== "/") {
+      event.preventDefault();
+      scrollToSection("home");
+    },
+    [scrollToSection]
+  );
+
+  // ------------------------------------------------
+  // Initial Hash Restoration
+  // ------------------------------------------------
+
+  useLayoutEffect(() => {
+    const previousRestoration =
+      window.history.scrollRestoration;
+
+    window.history.scrollRestoration = "manual";
+
+    let cancelled = false;
+    let frameOne;
+    let frameTwo;
+
+    const restoreInitialSection = async () => {
+      await waitForPageReady();
+
+      if (cancelled) return;
+
+      // Wait for React and browser layout calculations.
+      await nextFrame();
+      await nextFrame();
+
+      if (cancelled) return;
+
+      const id = getSectionFromHash();
+      const section = getSectionElement(id);
+
+      if (!section) {
+        console.warn(
+          `Navbar: Initial section "${id}" was not found.`
+        );
         return;
       }
 
-      event.preventDefault();
-
-      navigateToSection("home");
-    },
-    [navigateToSection]
-  );
-
-  // Handle browser back and forward navigation.
-  useEffect(() => {
-    const handleHistoryNavigation = () => {
-      const id = window.location.hash.replace("#", "");
-
-      const target = NAV_IDS.includes(id) ? id : "home";
-
-      const section = document.getElementById(target);
-
-      if (!section) return;
-
-      activateSection(target);
-
-      const top =
-        section.getBoundingClientRect().top +
-        window.scrollY -
-        HEADER_OFFSET;
-
-      window.scrollTo({
-        top: Math.max(0, top),
+      // Restore the exact section from the URL.
+      scrollToSection(id, {
+        updateHistory: false,
         behavior: "auto",
       });
 
-      updateActiveSection();
+      // One additional correction after the scroll is applied.
+      frameOne = requestAnimationFrame(() => {
+        if (cancelled) return;
+
+        frameTwo = requestAnimationFrame(() => {
+          if (cancelled) return;
+
+          const currentSection = getSectionElement(id);
+
+          if (!currentSection) return;
+
+          const correctedPosition =
+            currentSection.getBoundingClientRect().top +
+            window.scrollY -
+            HEADER_OFFSET;
+
+          window.scrollTo({
+            top: Math.max(0, correctedPosition),
+            behavior: "auto",
+          });
+
+          releaseNavigationLock();
+          updateActiveSection();
+        });
+      });
+    };
+
+    restoreInitialSection();
+
+    return () => {
+      cancelled = true;
+
+      cancelAnimationFrame(frameOne);
+      cancelAnimationFrame(frameTwo);
+
+      window.history.scrollRestoration =
+        previousRestoration;
+    };
+  }, [
+    scrollToSection,
+    releaseNavigationLock,
+    updateActiveSection,
+  ]);
+
+  // ------------------------------------------------
+  // Browser Back / Forward
+  // ------------------------------------------------
+
+  useEffect(() => {
+    const handleHistoryNavigation = () => {
+      const id = getSectionFromHash();
+
+      scrollToSection(id, {
+        updateHistory: false,
+        behavior: "auto",
+      });
+
+      requestAnimationFrame(() => {
+        releaseNavigationLock();
+      });
     };
 
     window.addEventListener(
@@ -699,22 +902,36 @@ export default function Navbar() {
         handleHistoryNavigation
       );
     };
-  }, [activateSection, updateActiveSection]);
+  }, [scrollToSection, releaseNavigationLock]);
 
-  // Handle direct URL hash navigation on page load.
+  // ------------------------------------------------
+  // Handle External Hash Changes
+  // ------------------------------------------------
+
   useEffect(() => {
-    const id = window.location.hash.replace("#", "");
+    const handleHashChange = () => {
+      const id = getSectionFromHash();
 
-    if (!NAV_IDS.includes(id)) return;
+      scrollToSection(id, {
+        updateHistory: false,
+        behavior: "auto",
+      });
+    };
 
-    const frame = requestAnimationFrame(() => {
-      navigateToSection(id);
-    });
+    window.addEventListener("hashchange", handleHashChange);
 
-    return () => cancelAnimationFrame(frame);
-  }, [navigateToSection]);
+    return () => {
+      window.removeEventListener(
+        "hashchange",
+        handleHashChange
+      );
+    };
+  }, [scrollToSection]);
 
-  // Close mobile menu on desktop resize.
+  // ------------------------------------------------
+  // Close Menu on Desktop Resize
+  // ------------------------------------------------
+
   useEffect(() => {
     const mediaQuery = window.matchMedia(DESKTOP_QUERY);
 
@@ -727,14 +944,14 @@ export default function Navbar() {
     mediaQuery.addEventListener("change", handleChange);
 
     return () => {
-      mediaQuery.removeEventListener(
-        "change",
-        handleChange
-      );
+      mediaQuery.removeEventListener("change", handleChange);
     };
   }, []);
 
-  // Lock background scroll and support Escape.
+  // ------------------------------------------------
+  // Lock Background Scroll + Escape Key
+  // ------------------------------------------------
+
   useEffect(() => {
     if (!open) return;
 
@@ -760,10 +977,13 @@ export default function Navbar() {
     };
   }, [open, closeMenu]);
 
+  // ------------------------------------------------
+  // Render
+  // ------------------------------------------------
+
   return (
     <MotionConfig reducedMotion="user">
       <>
-        {/* Header */}
         <header
           className="
             fixed inset-x-0 top-0 z-50
@@ -779,16 +999,13 @@ export default function Navbar() {
               lg:grid lg:grid-cols-[1fr_auto_1fr]
             "
           >
-            {/* Brand */}
             <Brand onClick={handleBrandClick} />
 
-            {/* Desktop Navigation */}
             <DesktopNavigation
               active={active}
               onClick={handleNavigation}
             />
 
-            {/* Header Actions */}
             <div
               className="
                 flex items-center justify-end gap-2
@@ -799,9 +1016,7 @@ export default function Navbar() {
 
               <MenuToggle
                 open={open}
-                onClick={() =>
-                  setOpen((previous) => !previous)
-                }
+                onClick={() => setOpen((previous) => !previous)}
                 buttonRef={menuButtonRef}
                 controlsId={menuId}
               />

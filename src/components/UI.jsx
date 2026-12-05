@@ -1,29 +1,52 @@
+
 import React, { forwardRef, useState } from "react";
 
-// ─── Utilities ────────────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Utilities
+// --------------------------------------------------
 
-/** Joins class names, dropping falsy values and collapsing whitespace. */
+/**
+ * Combine class names and remove unnecessary whitespace.
+ * Note: This does not merge conflicting Tailwind utilities.
+ */
 const cn = (...parts) =>
-  parts.flat().filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  parts
+    .flat(Infinity)
+    .filter((part) => typeof part === "string" && part.trim())
+    .join(" ")
+    .replace(/\s+/g, " ")
+    .trim();
 
-/** Shared focus ring used by interactive components in this module. */
-const FOCUS_RING =
-  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950";
+const FOCUS_RING = `
+  focus-visible:outline-none
+  focus-visible:ring-2
+  focus-visible:ring-accent
+  focus-visible:ring-offset-2
+  focus-visible:ring-offset-white
+  dark:focus-visible:ring-offset-slate-950
+`;
 
-// Base (non-responsive) utilities in a caller's className. Used so a caller's
-// `p-0` / `rounded-xl` replaces the default instead of fighting it in the CSS.
-const BASE_PADDING_RE = /(^|\s)p[xytrbles]?-/;
+// Detect caller-provided base padding and rounded utilities.
+const BASE_PADDING_RE = /(^|\s)p[trblxyse]?-/;
+
 const BASE_ROUNDED_RE =
   /(^|\s)rounded(?:-(?:none|sm|md|lg|xl|2xl|3xl|full|\[[^\]]+\]))?(?=\s|$)/;
 
-// ─── Section ──────────────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Section
+// --------------------------------------------------
 
 /**
- * Full-width band with a centered, padded container.
+ * Full-width section with a centered content container.
  *
- * - `background`, `padding`, `maxWidth` are class strings (unchanged API).
- * - `className` goes on the outer element, `containerClassName` on the inner one.
- * - `scroll-mt` keeps hash links (e.g. /#skills) clear of the fixed Navbar.
+ * Props:
+ * - as: HTML element or React component
+ * - id: section anchor ID
+ * - background: background utility classes
+ * - padding: vertical padding utility classes
+ * - maxWidth: inner container max-width
+ * - className: outer element classes
+ * - containerClassName: inner container classes
  */
 export const Section = forwardRef(function Section(
   {
@@ -41,24 +64,32 @@ export const Section = forwardRef(function Section(
 ) {
   return (
     <Component
+      {...props}
       ref={ref}
       id={id}
       className={cn(
-        "scroll-mt-[84px] px-4 sm:px-6 lg:px-8",
+        "scroll-mt-[105px] px-4 sm:px-6 lg:px-8",
         background,
         padding,
         className
       )}
-      {...props}
     >
-      <div className={cn("mx-auto w-full", maxWidth, containerClassName)}>
+      <div
+        className={cn(
+          "mx-auto w-full",
+          maxWidth,
+          containerClassName
+        )}
+      >
         {children}
       </div>
     </Component>
   );
 });
 
-// ─── Card ─────────────────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Card
+// --------------------------------------------------
 
 const CARD_PADDING = {
   none: "p-0",
@@ -69,22 +100,30 @@ const CARD_PADDING = {
 
 const CARD_VARIANTS = {
   default: "",
+
   elevated: "shadow-sm",
-  // Lift + accent border + blue-tinted shadow (matches Skills/Projects cards).
-  // If the Card is also animated with Framer Motion, put the motion element on a
-  // wrapper: Framer's inline transform overrides this hover translate.
-  interactive:
-    "shadow-sm transition-[transform,border-color,box-shadow] duration-300 ease-out " +
-    "hover:-translate-y-0.5 hover:border-accent/40 hover:shadow-[0_16px_36px_-16px_rgba(37,99,235,0.35)] " +
-    "motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+
+  interactive: `
+    shadow-sm
+    transition-[transform,border-color,box-shadow]
+    duration-300 ease-out
+    hover:-translate-y-0.5
+    hover:border-accent/40
+    hover:shadow-[0_16px_36px_-16px_rgba(37,99,235,0.35)]
+    motion-reduce:transition-none
+    motion-reduce:hover:translate-y-0
+  `,
 };
 
 /**
- * Surface container.
+ * Reusable surface container.
  *
- * - `padding`: "none" | "sm" | "md" | "lg", or any class string (e.g. "p-5").
- * - `variant`: "default" | "elevated" | "interactive".
- * - A base padding or radius utility in `className` replaces the default.
+ * padding:
+ * - none | sm | md | lg
+ * - Or custom Tailwind classes such as "p-5"
+ *
+ * variant:
+ * - default | elevated | interactive
  */
 export const Card = forwardRef(function Card(
   {
@@ -97,29 +136,37 @@ export const Card = forwardRef(function Card(
   },
   ref
 ) {
-  const paddingClass = BASE_PADDING_RE.test(className)
+  const hasCustomPadding = BASE_PADDING_RE.test(className);
+  const hasCustomRadius = BASE_ROUNDED_RE.test(className);
+
+  const paddingClass = hasCustomPadding
     ? ""
-    : (CARD_PADDING[padding] ?? padding);
-  const roundedClass = BASE_ROUNDED_RE.test(className) ? "" : "rounded-2xl";
+    : CARD_PADDING[padding] ?? padding;
+
+  const roundedClass = hasCustomRadius
+    ? ""
+    : "rounded-2xl";
 
   return (
     <Component
+      {...props}
       ref={ref}
       className={cn(
         "border border-default bg-surface",
         roundedClass,
         paddingClass,
-        CARD_VARIANTS[variant] ?? CARD_VARIANTS.default,
+        CARD_VARIANTS[variant],
         className
       )}
-      {...props}
     >
       {children}
     </Component>
   );
 });
 
-// ─── Badge ────────────────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Badge
+// --------------------------------------------------
 
 const BADGE_VARIANTS = {
   default: "border-line-strong bg-surface-raised text-primary",
@@ -135,7 +182,9 @@ const BADGE_SIZES = {
   md: "px-3 py-1.5 text-xs leading-4",
 };
 
-/** Pill-shaped label (same shape as the Hero and Skills tags). */
+/**
+ * Small pill-shaped label.
+ */
 export const Badge = ({
   children,
   variant = "default",
@@ -144,55 +193,79 @@ export const Badge = ({
   ...props
 }) => (
   <span
+    {...props}
     className={cn(
       "inline-flex select-none items-center gap-1.5 whitespace-nowrap rounded-full border font-medium tracking-wide",
       BADGE_VARIANTS[variant] ?? BADGE_VARIANTS.default,
       BADGE_SIZES[size] ?? BADGE_SIZES.sm,
       className
     )}
-    {...props}
   >
     {children}
   </span>
 );
 
-// ─── Button ───────────────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Button
+// --------------------------------------------------
 
-const BUTTON_BASE =
-  "group/btn relative inline-flex select-none items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-full font-semibold " +
-  "transition-[transform,border-color,background-color,color,box-shadow] duration-300 ease-out";
+const BUTTON_BASE = `
+  group/btn relative inline-flex
+  select-none items-center justify-center
+  gap-2 overflow-hidden whitespace-nowrap
+  rounded-full font-semibold
+  transition-[transform,border-color,background-color,color,box-shadow]
+  duration-300 ease-out
+`;
 
-// Only applied while the button is usable (never when disabled or loading)
-const BUTTON_INTERACTIVE =
-  "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98] " +
-  "motion-reduce:transition-none motion-reduce:hover:translate-y-0 motion-reduce:active:scale-100";
+const BUTTON_INTERACTIVE = `
+  hover:-translate-y-0.5
+  active:translate-y-0
+  active:scale-[0.98]
+  motion-reduce:transition-none
+  motion-reduce:hover:translate-y-0
+  motion-reduce:active:scale-100
+`;
 
-// `overlay` is a deeper gradient that crossfades in on hover. Hover always
-// gets richer, never paler.
 const BUTTON_VARIANTS = {
   primary: {
-    base:
-      "border border-white/20 bg-gradient-to-r from-blue-600 to-indigo-600 text-white " +
-      "shadow-[0_0_0_1px_rgba(37,99,235,0.15),0_6px_20px_-4px_rgba(37,99,235,0.55),inset_0_1px_0_rgba(255,255,255,0.25)]",
-    hover:
-      "hover:shadow-[0_0_0_1px_rgba(37,99,235,0.25),0_12px_28px_-4px_rgba(37,99,235,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]",
+    base: `
+      border border-white/20
+      bg-gradient-to-r from-blue-600 to-indigo-600
+      text-white
+      shadow-[0_0_0_1px_rgba(37,99,235,0.15),0_6px_20px_-4px_rgba(37,99,235,0.55),inset_0_1px_0_rgba(255,255,255,0.25)]
+    `,
+    hover: `
+      hover:shadow-[0_0_0_1px_rgba(37,99,235,0.25),0_12px_28px_-4px_rgba(37,99,235,0.65),inset_0_1px_0_rgba(255,255,255,0.3)]
+    `,
     overlay: "from-blue-700 to-indigo-700",
   },
+
   secondary: {
     base: "border border-default bg-surface text-strong shadow-sm",
-    hover:
-      "hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-md",
+    hover: `
+      hover:border-accent/40
+      hover:bg-accent/10
+      hover:text-accent
+      hover:shadow-md
+    `,
   },
+
   ghost: {
     base: "border border-transparent text-muted",
     hover: "hover:bg-overlay/5 hover:text-strong",
   },
+
   danger: {
-    base:
-      "border border-white/20 bg-gradient-to-r from-red-600 to-rose-600 text-white " +
-      "shadow-[0_0_0_1px_rgba(220,38,38,0.15),0_6px_20px_-4px_rgba(220,38,38,0.5),inset_0_1px_0_rgba(255,255,255,0.25)]",
-    hover:
-      "hover:shadow-[0_0_0_1px_rgba(220,38,38,0.25),0_12px_28px_-4px_rgba(220,38,38,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]",
+    base: `
+      border border-white/20
+      bg-gradient-to-r from-red-600 to-rose-600
+      text-white
+      shadow-[0_0_0_1px_rgba(220,38,38,0.15),0_6px_20px_-4px_rgba(220,38,38,0.5),inset_0_1px_0_rgba(255,255,255,0.25)]
+    `,
+    hover: `
+      hover:shadow-[0_0_0_1px_rgba(220,38,38,0.25),0_12px_28px_-4px_rgba(220,99,38,0.6),inset_0_1px_0_rgba(255,255,255,0.3)]
+    `,
     overlay: "from-red-700 to-rose-700",
   },
 };
@@ -204,13 +277,16 @@ const BUTTON_SIZES = {
 };
 
 /**
- * Button (or link, via `as="a"`).
+ * Reusable button or link.
  *
- * - `loading`: shows a spinner and blocks clicks but keeps keyboard focus
- *   (aria-disabled + aria-busy), so focus isn't lost mid-request.
- * - `loadingText`: optional label shown while loading.
- * - `disabled`: native `disabled` for buttons; for other elements it uses
- *   aria-disabled, removes the tab stop and blocks navigation.
+ * Props:
+ * - as: "button" | "a" | custom component
+ * - variant: primary | secondary | ghost | danger
+ * - size: sm | md | lg
+ * - loading: blocks interaction and displays a spinner
+ * - loadingText: optional loading label
+ * - disabled: disables interaction
+ * - fullWidth: stretches to container width
  */
 export const Button = forwardRef(function Button(
   {
@@ -225,19 +301,24 @@ export const Button = forwardRef(function Button(
     fullWidth = false,
     type = "button",
     onClick,
+    tabIndex,
     ...props
   },
   ref
 ) {
   const isNativeButton = Component === "button";
   const isBlocked = disabled || loading;
-  const styles = BUTTON_VARIANTS[variant] ?? BUTTON_VARIANTS.primary;
+
+  const styles =
+    BUTTON_VARIANTS[variant] ?? BUTTON_VARIANTS.primary;
 
   const handleClick = (event) => {
     if (isBlocked) {
       event.preventDefault();
+      event.stopPropagation();
       return;
     }
+
     onClick?.(event);
   };
 
@@ -249,7 +330,11 @@ export const Button = forwardRef(function Button(
       disabled={isNativeButton && disabled ? true : undefined}
       aria-disabled={isBlocked ? true : undefined}
       aria-busy={loading || undefined}
-      tabIndex={!isNativeButton && isBlocked ? -1 : props.tabIndex}
+      tabIndex={
+        !isNativeButton && isBlocked
+          ? -1
+          : tabIndex
+      }
       onClick={handleClick}
       className={cn(
         BUTTON_BASE,
@@ -265,6 +350,7 @@ export const Button = forwardRef(function Button(
         className
       )}
     >
+      {/* Hover overlay */}
       {styles.overlay && !isBlocked && (
         <span
           aria-hidden="true"
@@ -275,85 +361,115 @@ export const Button = forwardRef(function Button(
         />
       )}
 
-      <span className="relative z-10 inline-flex items-center justify-center gap-2">
+      <span
+        className="
+          relative z-10 inline-flex
+          items-center justify-center gap-2
+        "
+      >
         {loading && (
           <span
             aria-hidden="true"
-            className="h-4 w-4 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent motion-reduce:animate-none"
+            className="
+              h-4 w-4 shrink-0
+              animate-spin rounded-full
+              border-2 border-current
+              border-t-transparent
+              motion-reduce:animate-none
+            "
           />
         )}
-        {loading && loadingText ? loadingText : children}
+
+        {loading && loadingText
+          ? loadingText
+          : children}
       </span>
     </Component>
   );
 });
 
-// ─── OptimizedImage ───────────────────────────────────────────────────────────
+// --------------------------------------------------
+// Optimized Image
+// --------------------------------------------------
 
-// React 19 supports `fetchPriority`; React 18 only accepts the lowercase DOM
-// attribute and warns about the camelCase prop. Pick the right one once.
 const FETCH_PRIORITY_PROP =
-  Number.parseInt(React.version, 10) >= 19 ? "fetchPriority" : "fetchpriority";
+  Number.parseInt(React.version, 10) >= 19
+    ? "fetchPriority"
+    : "fetchpriority";
 
 /**
- * Responsive <img> with sensible loading defaults.
+ * Responsive and optimized image.
  *
- * - `srcSet` / `sizes` go straight on the <img> (no hard-coded image type).
- * - `priority`: for above-the-fold images (eager + high fetch priority).
- *   Explicit `loading` / `fetchPriority` props still win.
- * - `fallback`: optional node rendered if the image is missing or fails to load.
- * - `onError` still fires, so existing error handling keeps working.
- * - Always pass `width` and `height` (or an aspect-ratio box) to avoid layout shift.
+ * - priority: eager loading and high fetch priority
+ * - srcSet / sizes: responsive image support
+ * - fallback: rendered when image fails
+ * - width / height: reserve layout space
+ * - decoding: async by default
  */
-export const OptimizedImage = forwardRef(function OptimizedImage(
-  {
-    src,
-    srcSet,
-    sizes,
-    alt = "",
-    className = "",
-    width,
-    height,
-    priority = false,
-    loading,
-    decoding = "async",
-    fetchPriority,
-    fallback = null,
-    onLoad,
-    onError,
-    ...props
-  },
-  ref
-) {
-  // Tracks which src failed, so a new src is tried again without an effect
-  const [failedSrc, setFailedSrc] = useState(null);
+export const OptimizedImage = forwardRef(
+  function OptimizedImage(
+    {
+      src,
+      srcSet,
+      sizes,
+      alt = "",
+      className = "",
+      width,
+      height,
+      priority = false,
+      loading,
+      decoding = "async",
+      fetchPriority,
+      fallback = null,
+      onLoad,
+      onError,
+      ...props
+    },
+    ref
+  ) {
+    const [failedImage, setFailedImage] = useState(null);
 
-  if (!src || failedSrc === src) return fallback;
+    const hasFailed = failedImage?.src === src;
 
-  const resolvedLoading = loading ?? (priority ? "eager" : "lazy");
-  const resolvedPriority = fetchPriority ?? (priority ? "high" : undefined);
+    if (!src || hasFailed) {
+      return fallback;
+    }
 
-  const handleError = (event) => {
-    setFailedSrc(src);
-    onError?.(event);
-  };
+    const resolvedLoading =
+      loading ?? (priority ? "eager" : "lazy");
 
-  return (
-    <img
-      {...(resolvedPriority ? { [FETCH_PRIORITY_PROP]: resolvedPriority } : null)}
-      {...props}
-      ref={ref}
-      src={src}
-      srcSet={srcSet || undefined}
-      sizes={srcSet ? sizes : undefined}
-      alt={alt}
-      width={width}
-      height={height}
-      loading={resolvedLoading}
-      decoding={decoding}
-      onLoad={onLoad}
-      onError={handleError}
-      className={className}
-    />
-  );
-});
+    const resolvedFetchPriority =
+      fetchPriority ?? (priority ? "high" : undefined);
+
+    const handleError = (event) => {
+      setFailedImage({ src });
+
+      onError?.(event);
+    };
+
+    return (
+      <img
+        {...props}
+        {...(
+          resolvedFetchPriority
+            ? {
+                [FETCH_PRIORITY_PROP]: resolvedFetchPriority,
+              }
+            : {}
+        )}
+        ref={ref}
+        src={src}
+        srcSet={srcSet || undefined}
+        sizes={srcSet ? sizes : undefined}
+        alt={alt}
+        width={width}
+        height={height}
+        loading={resolvedLoading}
+        decoding={decoding}
+        onLoad={onLoad}
+        onError={handleError}
+        className={className}
+      />
+    );
+  }
+);
