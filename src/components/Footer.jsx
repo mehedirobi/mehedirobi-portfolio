@@ -1,16 +1,27 @@
-import { useEffect, useState } from "react";
-import { AnimatePresence, MotionConfig, m, useReducedMotion } from "framer-motion";
+
+import { useCallback, useEffect, useState } from "react";
+
+import {
+  AnimatePresence,
+  MotionConfig,
+  m,
+  useReducedMotion,
+} from "framer-motion";
+
 import { FaGithub, FaLinkedin } from "react-icons/fa";
-import { FiArrowUp, FiMail } from "react-icons/fi";
 
-// --------------------------------------------------
-// Config & content
-// --------------------------------------------------
+import {
+  FiArrowUp,
+  FiArrowUpRight,
+  FiCode,
+  FiMail,
+  FiMapPin,
+} from "react-icons/fi";
 
-const HEADER_OFFSET = 84; // keep in sync with Navbar.jsx
+// Configuration
+const HEADER_OFFSET = 84;
 const BACK_TO_TOP_THRESHOLD = 500;
 
-// Same ids and order as the Navbar
 const NAV_LINKS = [
   { id: "home", label: "Home" },
   { id: "skills", label: "Skills" },
@@ -22,94 +33,181 @@ const NAV_LINKS = [
 const SOCIALS = [
   {
     label: "GitHub",
+    description: "Explore my projects",
     href: "https://github.com/mehedirobi",
     icon: FaGithub,
+    external: true,
   },
   {
     label: "LinkedIn",
+    description: "Connect professionally",
     href: "https://www.linkedin.com/in/mehedirobii/",
     icon: FaLinkedin,
+    external: true,
   },
   {
     label: "Email",
+    description: "Get in touch",
     href: "mailto:mehedirobidev@gmail.com",
     icon: FiMail,
+    external: false,
   },
 ];
 
-// --------------------------------------------------
-// Shared styles (kept in sync with Navbar, Hero, Contact)
-// --------------------------------------------------
+const EASE = [0.22, 1, 0.36, 1];
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2 focus-visible:ring-offset-white dark:focus-visible:ring-offset-slate-950";
 
-const EASE = [0.22, 1, 0.36, 1];
+// Animation Variants
+const containerVariants = {
+  hidden: {},
+  visible: {
+    transition: {
+      staggerChildren: 0.09,
+    },
+  },
+};
 
-// --------------------------------------------------
-// Helpers
-// --------------------------------------------------
+const fadeUp = {
+  hidden: {
+    opacity: 0,
+    y: 18,
+  },
+  visible: {
+    opacity: 1,
+    y: 0,
+    transition: {
+      duration: 0.55,
+      ease: EASE,
+    },
+  },
+};
 
+// Scroll Helper
 function useSectionScroll() {
-  const reduceMotion = useReducedMotion();
+  const shouldReduceMotion = useReducedMotion();
 
-  return (event, id) => {
-    event.preventDefault();
+  return useCallback(
+    (event, id) => {
+      const behavior = shouldReduceMotion ? "auto" : "smooth";
 
-    const behavior = reduceMotion ? "auto" : "smooth";
+      if (id === "home") {
+        event?.preventDefault();
 
-    if (id === "home") {
-      window.scrollTo({ top: 0, behavior });
-      return;
-    }
+        window.scrollTo({
+          top: 0,
+          behavior,
+        });
 
-    const section = document.getElementById(id);
-    if (!section) return;
+        return;
+      }
 
-    const top =
-      section.getBoundingClientRect().top + window.scrollY - HEADER_OFFSET;
+      const section = document.getElementById(id);
 
-    window.scrollTo({ top: Math.max(0, top), behavior });
-  };
-}
+      // Keep native anchor behavior if the section is unavailable.
+      if (!section) return;
 
-// --------------------------------------------------
-// Pieces
-// --------------------------------------------------
+      event?.preventDefault();
 
-function Brand({ onClick }) {
-  return (
-    <a
-      href="#home"
-      onClick={(event) => onClick(event, "home")}
-      aria-label="Mehedi Robi - Back to top"
-      className={`group inline-flex items-center gap-2.5 rounded-full ${FOCUS_RING}`}
-    >
-      <span
-        aria-hidden="true"
-        className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 text-[11px] font-bold tracking-wide text-white shadow-sm shadow-blue-600/30 transition-transform duration-300 group-hover:scale-105 motion-reduce:group-hover:scale-100"
-      >
-        MR
-      </span>
+      const sectionTop =
+        section.getBoundingClientRect().top + window.scrollY;
 
-      <span className="text-base font-bold tracking-tight text-strong">
-        Mehedi <span className="text-accent">Robi</span>
-      </span>
-    </a>
+      window.scrollTo({
+        top: Math.max(0, sectionTop - HEADER_OFFSET),
+        behavior,
+      });
+    },
+    [shouldReduceMotion],
   );
 }
 
+// Section Label
+function SectionLabel({ children }) {
+  return (
+    <p className="font-mono text-[10px] font-semibold uppercase tracking-[0.2em] text-muted sm:text-[11px]">
+      {children}
+    </p>
+  );
+}
+
+// Brand
+function Brand({ onNavigate }) {
+  return (
+    <div className="flex flex-col items-center text-center md:items-start md:text-left">
+      <a
+        href="#home"
+        onClick={(event) => onNavigate(event, "home")}
+        aria-label="Mehedi Robi - Back to home"
+        className={`group inline-flex items-center gap-3 rounded-xl ${FOCUS_RING}`}
+      >
+        <span
+          aria-hidden="true"
+          className="relative grid h-11 w-11 shrink-0 place-items-center overflow-hidden rounded-xl border border-accent/20 bg-accent/10 font-mono text-xs font-bold tracking-tight text-accent transition-all duration-300 group-hover:border-accent/40 group-hover:bg-accent/15 group-hover:shadow-[0_0_24px_rgba(59,130,246,0.14)] motion-reduce:transition-none"
+        >
+          <span className="transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none">
+            MR
+          </span>
+        </span>
+
+        <span className="text-lg font-bold tracking-tight text-strong">
+          Mehedi <span className="text-accent">Robi</span>
+        </span>
+      </a>
+
+      <p className="mt-4 max-w-sm text-sm leading-7 text-muted">
+        Aspiring Software Engineer focused on building clean,
+        responsive, and user-friendly web applications.
+      </p>
+
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-2 text-xs text-muted md:justify-start">
+        <span className="inline-flex items-center gap-1.5">
+          <FiMapPin
+            aria-hidden="true"
+            className="h-3.5 w-3.5 text-accent"
+          />
+          Dhaka, Bangladesh
+        </span>
+
+        <span
+          aria-hidden="true"
+          className="hidden h-1 w-1 rounded-full bg-muted/50 sm:block"
+        />
+
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden="true"
+            className="h-1.5 w-1.5 rounded-full bg-emerald-500"
+          />
+          Open to opportunities
+        </span>
+      </div>
+    </div>
+  );
+}
+
+// Navigation
 function FooterNav({ onNavigate }) {
   return (
-    <nav aria-label="Footer navigation">
-      <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
+    <nav
+      aria-label="Footer navigation"
+      className="flex flex-col items-center md:items-start"
+    >
+      <SectionLabel>Explore</SectionLabel>
+
+      <ul className="mt-5 grid grid-cols-2 gap-x-8 gap-y-3 sm:grid-cols-3 md:grid-cols-2 md:gap-x-10">
         {NAV_LINKS.map(({ id, label }) => (
           <li key={id}>
             <a
               href={`#${id}`}
               onClick={(event) => onNavigate(event, id)}
-              className={`relative rounded-sm py-1 text-sm font-medium text-muted transition-colors duration-200 hover:text-strong after:absolute after:inset-x-0 after:-bottom-0.5 after:h-px after:origin-left after:scale-x-0 after:bg-accent after:transition-transform after:duration-300 hover:after:scale-x-100 motion-reduce:after:transition-none ${FOCUS_RING}`}
+              className={`group inline-flex items-center gap-2 rounded-sm py-1 text-sm text-muted transition-colors duration-300 hover:text-accent ${FOCUS_RING}`}
             >
+              <span
+                aria-hidden="true"
+                className="h-1 w-1 shrink-0 rounded-full bg-muted/50 transition-all duration-300 group-hover:scale-125 group-hover:bg-accent"
+              />
+
               {label}
             </a>
           </li>
@@ -119,46 +217,113 @@ function FooterNav({ onNavigate }) {
   );
 }
 
+// Social Links
 function SocialLinks() {
   return (
-    <ul aria-label="Social links" className="flex items-center gap-2.5">
-      {SOCIALS.map(({ label, href, icon: Icon }) => {
-        const isExternal = !href.startsWith("mailto:");
+    <div className="flex flex-col items-center md:items-start">
+      <SectionLabel>Connect</SectionLabel>
 
-        return (
-          <li key={label}>
-            <a
-              href={href}
-              target={isExternal ? "_blank" : undefined}
-              rel={isExternal ? "noopener noreferrer" : undefined}
-              aria-label={
-                isExternal
-                  ? `Visit my ${label} profile (opens in a new tab)`
-                  : "Send me an email"
-              }
-              title={label}
-              className={`inline-flex h-10 w-10 items-center justify-center rounded-full border border-default bg-canvas text-muted shadow-sm transition-[transform,border-color,background-color,color,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-md active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
-            >
-              <Icon aria-hidden="true" className="h-[17px] w-[17px]" />
-            </a>
-          </li>
-        );
-      })}
-    </ul>
+      <ul className="mt-5 flex flex-col gap-3">
+        {SOCIALS.map(
+          ({ label, description, href, icon: Icon, external }) => (
+            <li key={label}>
+              <a
+                href={href}
+                target={external ? "_blank" : undefined}
+                rel={external ? "noopener noreferrer" : undefined}
+                aria-label={
+                  external
+                    ? `${label} profile, opens in a new tab`
+                    : "Send me an email"
+                }
+                className={`group inline-flex items-center gap-3 rounded-xl py-1.5 text-left ${FOCUS_RING}`}
+              >
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg border border-default bg-canvas text-muted transition-all duration-300 group-hover:-translate-y-0.5 group-hover:border-accent/30 group-hover:bg-accent/10 group-hover:text-accent motion-reduce:transition-none motion-reduce:group-hover:translate-y-0">
+                  <Icon
+                    aria-hidden="true"
+                    className="h-4 w-4 transition-transform duration-300 group-hover:scale-110 motion-reduce:transition-none"
+                  />
+                </span>
+
+                <span className="min-w-0">
+                  <span className="block text-sm font-medium text-primary transition-colors duration-300 group-hover:text-accent">
+                    {label}
+                  </span>
+
+                  <span className="mt-0.5 block text-xs text-muted">
+                    {description}
+                  </span>
+                </span>
+
+                {external && (
+                  <FiArrowUpRight
+                    aria-hidden="true"
+                    className="ml-1 h-3.5 w-3.5 shrink-0 text-muted/60 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-accent motion-reduce:transition-none"
+                  />
+                )}
+              </a>
+            </li>
+          ),
+        )}
+      </ul>
+    </div>
   );
 }
 
-function BackToTop({ onClick }) {
+// Contact CTA
+function ContactCTA({ onNavigate }) {
+  return (
+    <div className="flex flex-col items-center text-center md:items-start md:text-left">
+      <SectionLabel>Have an idea?</SectionLabel>
+
+      <h3 className="mt-4 max-w-xs text-lg font-semibold leading-snug tracking-tight text-strong">
+        Let's build something meaningful together.
+      </h3>
+
+      <p className="mt-2 max-w-xs text-sm leading-6 text-muted">
+        Have a project, collaboration, or opportunity in mind?
+        I'd be happy to hear from you.
+      </p>
+
+      <a
+        href="#contact"
+        onClick={(event) => onNavigate(event, "contact")}
+        className={`group mt-5 inline-flex min-h-11 items-center justify-center gap-2 rounded-xl border border-accent/25 bg-accent/10 px-4 py-2.5 text-sm font-semibold text-accent transition-all duration-300 hover:-translate-y-0.5 hover:border-accent/40 hover:bg-accent/15 hover:shadow-[0_10px_24px_-12px_rgba(59,130,246,0.4)] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
+      >
+        Let's Connect
+
+        <FiArrowUpRight
+          aria-hidden="true"
+          className="h-4 w-4 transition-transform duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 motion-reduce:transition-none"
+        />
+      </a>
+    </div>
+  );
+}
+
+// Back To Top
+function BackToTop({ onNavigate }) {
   const [visible, setVisible] = useState(false);
+  const shouldReduceMotion = useReducedMotion();
 
   useEffect(() => {
-    // Same-value updates are ignored by React, so this only re-renders when it flips
-    const update = () => setVisible(window.scrollY > BACK_TO_TOP_THRESHOLD);
+    const updateVisibility = () => {
+      const shouldShow = window.scrollY > BACK_TO_TOP_THRESHOLD;
 
-    update();
-    window.addEventListener("scroll", update, { passive: true });
+      setVisible((current) =>
+        current === shouldShow ? current : shouldShow,
+      );
+    };
 
-    return () => window.removeEventListener("scroll", update);
+    updateVisibility();
+
+    window.addEventListener("scroll", updateVisibility, {
+      passive: true,
+    });
+
+    return () => {
+      window.removeEventListener("scroll", updateVisibility);
+    };
   }, []);
 
   return (
@@ -166,69 +331,137 @@ function BackToTop({ onClick }) {
       {visible && (
         <m.button
           type="button"
-          initial={{ opacity: 0, y: 8, scale: 0.95 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: 8, scale: 0.95 }}
-          transition={{ duration: 0.2, ease: "easeOut" }}
-          onClick={(event) => onClick(event, "home")}
+          initial={
+            shouldReduceMotion
+              ? { opacity: 0 }
+              : { opacity: 0, y: 14, scale: 0.9 }
+          }
+          animate={
+            shouldReduceMotion
+              ? { opacity: 1 }
+              : { opacity: 1, y: 0, scale: 1 }
+          }
+          exit={
+            shouldReduceMotion
+              ? { opacity: 0 }
+              : { opacity: 0, y: 10, scale: 0.94 }
+          }
+          transition={{
+            duration: shouldReduceMotion ? 0.15 : 0.3,
+            ease: EASE,
+          }}
+          onClick={(event) => onNavigate(event, "home")}
           aria-label="Back to top"
-          className={`fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-5 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-default bg-surface text-primary shadow-lg shadow-slate-900/10 transition-[border-color,background-color,color,box-shadow] duration-300 hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-xl motion-reduce:transition-none sm:right-6 ${FOCUS_RING}`}
+          title="Back to top"
+          className={`group fixed bottom-[max(1.25rem,env(safe-area-inset-bottom))] right-4 z-50 grid h-11 w-11 place-items-center rounded-xl border border-default bg-surface/95 text-primary shadow-lg shadow-black/10 backdrop-blur-md transition-all duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-[0_10px_25px_-12px_rgba(59,130,246,0.4)] active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:translate-y-0 sm:right-6 ${FOCUS_RING}`}
         >
-          <FiArrowUp aria-hidden="true" className="h-[18px] w-[18px]" />
+          <FiArrowUp
+            aria-hidden="true"
+            className="h-[18px] w-[18px] transition-transform duration-300 group-hover:-translate-y-0.5 motion-reduce:transition-none"
+          />
         </m.button>
       )}
     </AnimatePresence>
   );
 }
 
-// --------------------------------------------------
-// Main Footer
-// --------------------------------------------------
+// Footer Bottom
+function FooterBottom() {
+  const year = new Date().getFullYear();
 
+  return (
+    <div className="flex flex-col items-center justify-between gap-3 border-t border-default pt-6 text-center sm:flex-row sm:text-left">
+      <p className="text-xs leading-6 text-muted">
+        &copy; {year}{" "}
+        <span className="font-medium text-primary">Mehedi Robi</span>.
+        All rights reserved.
+      </p>
+
+      <p className="inline-flex items-center gap-2 font-mono text-[10px] tracking-wide text-muted sm:text-xs">
+        <FiCode
+          aria-hidden="true"
+          className="h-3.5 w-3.5 text-accent"
+        />
+        Designed & developed with React
+      </p>
+    </div>
+  );
+}
+
+// Main Footer
 export default function Footer() {
   const scrollToSection = useSectionScroll();
-  const currentYear = new Date().getFullYear();
+  const shouldReduceMotion = useReducedMotion();
+
+  const sectionVariants = shouldReduceMotion
+    ? {
+        hidden: { opacity: 0 },
+        visible: { opacity: 1 },
+      }
+    : fadeUp;
 
   return (
     <MotionConfig reducedMotion="user">
-      <BackToTop onClick={scrollToSection} />
+      <BackToTop onNavigate={scrollToSection} />
 
-      <footer className="relative border-t border-default bg-surface">
-        {/* Subtle brand hairline along the top edge */}
+      <footer className="relative isolate overflow-hidden border-t border-default bg-surface">
+        {/* Top Accent */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 -top-px h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent"
+          className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/40 to-transparent"
+        />
+
+        {/* Subtle Background Glow */}
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -bottom-40 left-1/2 -z-10 h-72 w-72 -translate-x-1/2 rounded-full bg-accent/[0.035] blur-3xl"
         />
 
         <m.div
-          initial={{ opacity: 0, y: 12 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.2 }}
-          transition={{ duration: 0.5, ease: EASE }}
-          className="mx-auto max-w-7xl px-4 pb-8 pt-10 sm:px-6 lg:px-8"
+          variants={containerVariants}
+          initial="hidden"
+          whileInView="visible"
+          viewport={{ once: true, amount: 0.1 }}
+          className="mx-auto max-w-7xl px-5 pb-7 pt-12 sm:px-6 sm:pb-8 sm:pt-14 lg:px-8"
         >
-          {/* Top row: brand | navigation | socials */}
-          <div className="flex flex-col items-center gap-8 md:grid md:grid-cols-[1fr_auto_1fr] md:items-center md:gap-6">
-            <div className="flex flex-col items-center gap-2 md:items-start">
-              <Brand onClick={scrollToSection} />
-              <p className="text-xs tracking-wide text-muted">
-                Aspiring Software Engineer
-              </p>
-            </div>
+          {/* Main Footer Grid */}
+          <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 sm:gap-x-8 sm:gap-y-12 lg:grid-cols-[1.25fr_0.8fr_0.9fr_1fr] lg:gap-10">
+            <m.div
+              variants={sectionVariants}
+              className="sm:col-span-2 lg:col-span-1"
+            >
+              <Brand onNavigate={scrollToSection} />
+            </m.div>
 
-            <FooterNav onNavigate={scrollToSection} />
+            <m.div
+              variants={sectionVariants}
+              className="flex justify-center sm:justify-start"
+            >
+              <FooterNav onNavigate={scrollToSection} />
+            </m.div>
 
-            <div className="md:justify-self-end">
+            <m.div
+              variants={sectionVariants}
+              className="flex justify-center sm:justify-start"
+            >
               <SocialLinks />
-            </div>
+            </m.div>
+
+            <m.div
+              variants={sectionVariants}
+              className="flex justify-center sm:col-span-2 sm:justify-start lg:col-span-1"
+            >
+              <ContactCTA onNavigate={scrollToSection} />
+            </m.div>
           </div>
 
-          {/* Bottom row: copyright */}
-          <div className="mt-8 border-t border-default pt-6 text-center">
-            <p className="text-xs leading-5 text-muted">
-              &copy; {currentYear} Mehedi Robi. All rights reserved.
-            </p>
-          </div>
+          {/* Footer Bottom */}
+          <m.div
+            variants={sectionVariants}
+            className="mt-11 sm:mt-12"
+          >
+            <FooterBottom />
+          </m.div>
         </m.div>
       </footer>
     </MotionConfig>

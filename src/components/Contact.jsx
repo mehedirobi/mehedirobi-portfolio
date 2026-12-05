@@ -1,11 +1,17 @@
 
 import { useCallback, useEffect, useId, useRef, useState } from "react";
-import { AnimatePresence, MotionConfig, m } from "framer-motion";
+import {
+  AnimatePresence,
+  MotionConfig,
+  m,
+  useReducedMotion,
+} from "framer-motion";
 
 import { FaGithub, FaLinkedin } from "react-icons/fa";
 
 import {
   FiAlertCircle,
+  FiArrowUpRight,
   FiCheck,
   FiCheckCircle,
   FiCopy,
@@ -15,13 +21,14 @@ import {
   FiPhone,
   FiRefreshCw,
   FiSend,
+  FiTerminal,
 } from "react-icons/fi";
 
 import { Card, Section } from "./UI";
 
-// --------------------------------------------------
-// Configuration & Content
-// --------------------------------------------------
+// ==================================================
+// Configuration
+// ==================================================
 
 const CONTACT_EMAIL = "mehedirobidev@gmail.com";
 const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
@@ -29,11 +36,16 @@ const FORM_ENDPOINT = `https://formsubmit.co/ajax/${CONTACT_EMAIL}`;
 const REQUEST_TIMEOUT_MS = 15000;
 const COPY_RESET_MS = 2000;
 
+// ==================================================
+// Contact Information
+// ==================================================
+
 const CONTACTS = [
   {
     label: "Email",
     value: CONTACT_EMAIL,
     href: `mailto:${CONTACT_EMAIL}`,
+    description: "Drop me an email",
     icon: FiMail,
     copyNoun: "Email address",
   },
@@ -41,6 +53,7 @@ const CONTACTS = [
     label: "Phone",
     value: "+8801336458100",
     href: "tel:+8801336458100",
+    description: "Available for conversations",
     icon: FiPhone,
     copyNoun: "Phone number",
   },
@@ -48,6 +61,7 @@ const CONTACTS = [
     label: "Location",
     value: "Dhaka, Bangladesh",
     href: "https://maps.google.com/?q=Dhaka+Bangladesh",
+    description: "Based in Bangladesh",
     icon: FiMapPin,
   },
 ];
@@ -70,9 +84,9 @@ const SOCIALS = [
   },
 ];
 
-// --------------------------------------------------
+// ==================================================
 // Form Configuration
-// --------------------------------------------------
+// ==================================================
 
 const initialForm = {
   name: "",
@@ -85,9 +99,9 @@ const FIELD_NAMES = Object.keys(initialForm);
 
 const FIELDS = {
   name: {
-    label: "Your Name",
+    label: "Full Name",
     type: "text",
-    placeholder: "Enter your name",
+    placeholder: "John Doe",
     autoComplete: "name",
     maxLength: 80,
   },
@@ -95,7 +109,7 @@ const FIELDS = {
   email: {
     label: "Email Address",
     type: "email",
-    placeholder: "you@example.com",
+    placeholder: "john@example.com",
     autoComplete: "email",
     inputMode: "email",
     maxLength: 254,
@@ -104,31 +118,32 @@ const FIELDS = {
   subject: {
     label: "Subject",
     type: "text",
-    placeholder: "What is this about?",
+    placeholder: "Project inquiry",
     autoComplete: "off",
     maxLength: 120,
   },
 
   message: {
-    label: "Your Message",
+    label: "Message",
     multiline: true,
     rows: 5,
-    placeholder: "Tell me about your project or opportunity...",
+    placeholder:
+      "Tell me about your project, idea, or opportunity...",
     autoComplete: "off",
     maxLength: 2000,
     showCount: true,
   },
 };
 
-// --------------------------------------------------
+// ==================================================
 // Validation
-// --------------------------------------------------
+// ==================================================
 
 const VALIDATORS = {
   name: (value) =>
     value.trim().length >= 2
       ? ""
-      : "Please enter your name.",
+      : "Please enter at least 2 characters.",
 
   email: (value) =>
     /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
@@ -138,12 +153,12 @@ const VALIDATORS = {
   subject: (value) =>
     value.trim().length >= 3
       ? ""
-      : "Please add a subject.",
+      : "Please enter a subject.",
 
   message: (value) =>
     value.trim().length >= 10
       ? ""
-      : "Message must be at least 10 characters long.",
+      : "Message must contain at least 10 characters.",
 };
 
 const validateForm = (form) =>
@@ -154,9 +169,9 @@ const validateForm = (form) =>
     ])
   );
 
-// --------------------------------------------------
+// ==================================================
 // Status Messages
-// --------------------------------------------------
+// ==================================================
 
 const IDLE = {
   type: "idle",
@@ -165,36 +180,39 @@ const IDLE = {
 
 const MESSAGES = {
   success:
-    "Your message has been sent successfully. I'll get back to you soon.",
+    "Message sent successfully! I'll get back to you soon.",
 
   error:
-    "Something went wrong. Please try again or email me directly.",
+    "Unable to send your message. Please try again or email me directly.",
 
   timeout:
-    "The request took too long. Please try again.",
+    "Request timed out. Please try again.",
 
   offline:
-    "You appear to be offline. Please check your connection.",
+    "You appear to be offline. Check your internet connection.",
 };
 
-// --------------------------------------------------
+// ==================================================
 // Shared Styles
-// --------------------------------------------------
+// ==================================================
 
 const FOCUS_RING =
   "focus-visible:outline-none focus-visible:ring-2 " +
   "focus-visible:ring-accent focus-visible:ring-offset-2 " +
   "focus-visible:ring-offset-canvas";
 
+const CARD_BASE =
+  "rounded-2xl border border-default bg-surface shadow-sm";
+
 const CARD_HOVER =
   "transition-[transform,border-color,box-shadow] duration-300 ease-out " +
   "hover:-translate-y-1 hover:border-accent/35 " +
-  "hover:shadow-[0_16px_36px_-16px_rgba(37,99,235,0.3)] " +
+  "hover:shadow-[0_18px_40px_-20px_rgba(37,99,235,0.3)] " +
   "motion-reduce:transition-none motion-reduce:hover:translate-y-0";
 
 const ICON_BUTTON =
   "inline-flex h-10 w-10 shrink-0 items-center justify-center " +
-  "rounded-xl border border-default bg-canvas text-muted shadow-sm " +
+  "rounded-xl border border-default bg-canvas text-muted " +
   "transition-[transform,border-color,background-color,color] duration-300 " +
   "hover:-translate-y-0.5 hover:border-accent/40 " +
   "hover:bg-accent/10 hover:text-accent " +
@@ -208,20 +226,20 @@ const inputClasses = (hasError, multiline) =>
    placeholder:text-muted/60
    transition-[border-color,box-shadow,background-color] duration-200
    focus:outline-none focus:ring-4
-   ${multiline ? "min-h-36 resize-y" : "min-h-12"}
+   ${multiline ? "min-h-36 resize-y" : "h-12"}
    ${
      hasError
        ? "border-danger focus:border-danger focus:ring-danger/10"
        : "border-default hover:border-accent/40 focus:border-accent focus:ring-accent/10"
    }`;
 
-// --------------------------------------------------
-// Animation
-// --------------------------------------------------
+// ==================================================
+// Motion Variants
+// ==================================================
 
 const EASE = [0.22, 1, 0.36, 1];
 
-const headerVariants = {
+const staggerContainer = {
   hidden: {},
 
   visible: {
@@ -234,34 +252,17 @@ const headerVariants = {
 const fadeUp = {
   hidden: {
     opacity: 0,
-    y: 16,
+    y: 18,
   },
 
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.5,
-      ease: EASE,
-    },
-  },
-};
-
-const cardVariants = {
-  hidden: {
-    opacity: 0,
-    y: 20,
-  },
-
-  visible: (index = 0) => ({
-    opacity: 1,
-    y: 0,
-    transition: {
       duration: 0.55,
       ease: EASE,
-      delay: index * 0.08,
     },
-  }),
+  },
 };
 
 const viewport = {
@@ -269,9 +270,9 @@ const viewport = {
   amount: 0.12,
 };
 
-// --------------------------------------------------
-// Clipboard Utility
-// --------------------------------------------------
+// ==================================================
+// Clipboard
+// ==================================================
 
 async function copyText(text) {
   try {
@@ -280,7 +281,7 @@ async function copyText(text) {
       return true;
     }
   } catch {
-    // Use fallback below.
+    // Continue with fallback.
   }
 
   const textarea = document.createElement("textarea");
@@ -292,19 +293,16 @@ async function copyText(text) {
   textarea.style.opacity = "0";
 
   document.body.appendChild(textarea);
-
   textarea.select();
   textarea.setSelectionRange(0, text.length);
 
-  let succeeded = false;
-
   try {
-    succeeded = document.execCommand("copy");
+    return document.execCommand("copy");
+  } catch {
+    return false;
   } finally {
     document.body.removeChild(textarea);
   }
-
-  return succeeded;
 }
 
 function useCopyToClipboard() {
@@ -330,7 +328,7 @@ function useCopyToClipboard() {
       ok,
       message: ok
         ? `${noun} copied to clipboard.`
-        : `Could not copy ${noun.toLowerCase()}.`,
+        : `Unable to copy ${noun.toLowerCase()}.`,
     });
 
     timerRef.current = window.setTimeout(() => {
@@ -345,52 +343,60 @@ function useCopyToClipboard() {
   return [copied, copy];
 }
 
-// --------------------------------------------------
+// ==================================================
 // Section Header
-// --------------------------------------------------
+// ==================================================
 
 function SectionHeader() {
   return (
     <m.header
-      variants={headerVariants}
+      variants={staggerContainer}
       initial="hidden"
       whileInView="visible"
       viewport={{ once: true, amount: 0.4 }}
-      className="mx-auto mb-10 max-w-2xl text-center sm:mb-12"
+      className="mx-auto mb-10 max-w-2xl text-center sm:mb-14"
     >
-      <m.p
+      <m.div
         variants={fadeUp}
-        className="mb-3 text-xs font-semibold uppercase tracking-[0.2em] text-accent"
+        className="mb-4 inline-flex items-center gap-2 rounded-full border border-accent/20 bg-accent/5 px-3.5 py-1.5"
       >
-        Get in Touch
-      </m.p>
+        <span className="relative flex h-2 w-2">
+          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-50 motion-reduce:animate-none" />
+          <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+        </span>
+
+        <span className="text-[11px] font-semibold uppercase tracking-[0.16em] text-accent">
+          Get in Touch
+        </span>
+      </m.div>
 
       <m.h2
-        id="contact-heading"
         variants={fadeUp}
+        id="contact-heading"
         className="text-balance text-section font-bold tracking-tight text-strong"
       >
-        Let's Connect
+        Let's Build Something
+        <span className="text-accent"> Together.</span>
       </m.h2>
 
       <m.p
         variants={fadeUp}
         className="mx-auto mt-4 max-w-xl text-pretty text-sm leading-7 text-muted sm:text-base sm:leading-8"
       >
-        Have a project, an opportunity, or just want to say hello?
-        I'd love to hear from you.
+        Have an interesting idea, a project, or an opportunity?
+        Let's connect and make something meaningful.
       </m.p>
     </m.header>
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Copy Button
-// --------------------------------------------------
+// ==================================================
 
 function CopyButton({ item, copied, onCopy }) {
   const isCopied = copied.key === item.label;
-  const showSuccess = isCopied && copied.ok;
+  const success = isCopied && copied.ok;
 
   return (
     <span className="relative shrink-0">
@@ -399,22 +405,22 @@ function CopyButton({ item, copied, onCopy }) {
         onClick={() =>
           onCopy(item.label, item.value, item.copyNoun)
         }
-        aria-label={`Copy ${item.copyNoun.toLowerCase()}`}
+        aria-label={`Copy ${item.copyNoun}`}
         className={
-          showSuccess
+          success
             ? `${ICON_BUTTON} border-emerald-500/40 bg-emerald-500/10 text-emerald-500`
             : ICON_BUTTON
         }
       >
         <AnimatePresence mode="wait" initial={false}>
           <m.span
-            key={showSuccess ? "check" : "copy"}
+            key={success ? "success" : "copy"}
             initial={{ opacity: 0, scale: 0.7 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.7 }}
             transition={{ duration: 0.15 }}
           >
-            {showSuccess ? (
+            {success ? (
               <FiCheck className="h-4 w-4" />
             ) : (
               <FiCopy className="h-4 w-4" />
@@ -430,7 +436,7 @@ function CopyButton({ item, copied, onCopy }) {
             initial={{ opacity: 0, y: 5 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 5 }}
-            className="pointer-events-none absolute bottom-full right-0 z-10 mb-2 whitespace-nowrap rounded-lg bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-lg dark:bg-white dark:text-slate-900"
+            className="pointer-events-none absolute bottom-full right-0 z-20 mb-2 whitespace-nowrap rounded-lg border border-white/10 bg-slate-900 px-3 py-1.5 text-xs font-medium text-white shadow-xl dark:bg-white dark:text-slate-900"
           >
             {copied.ok ? "Copied!" : "Copy failed"}
           </m.span>
@@ -440,15 +446,16 @@ function CopyButton({ item, copied, onCopy }) {
   );
 }
 
-// --------------------------------------------------
-// Contact Information Card
-// --------------------------------------------------
+// ==================================================
+// Contact Card
+// ==================================================
 
 function ContactCard({ item, copied, onCopy }) {
   const {
     label,
     value,
     href,
+    description,
     icon: Icon,
     copyNoun,
   } = item;
@@ -458,19 +465,25 @@ function ContactCard({ item, copied, onCopy }) {
   return (
     <m.li variants={fadeUp}>
       <Card
-        className={`group flex items-center gap-3.5 rounded-2xl border border-default bg-surface p-4 shadow-sm sm:gap-4 sm:p-5 ${CARD_HOVER}`}
+        className={`group relative flex items-center gap-3.5 overflow-hidden p-4 sm:gap-4 sm:p-5 ${CARD_BASE} ${CARD_HOVER}`}
       >
+        {/* Subtle hover accent */}
+        <div
+          aria-hidden="true"
+          className="absolute inset-y-3 left-0 w-0.5 origin-center scale-y-0 rounded-full bg-accent transition-transform duration-300 group-hover:scale-y-100 motion-reduce:transition-none"
+        />
+
         {/* Icon */}
         <div
           aria-hidden="true"
-          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/10 bg-accent/10 text-accent transition-[background-color,color,transform] duration-300 group-hover:scale-105 group-hover:border-transparent group-hover:bg-gradient-to-br group-hover:from-blue-600 group-hover:to-indigo-600 group-hover:text-white motion-reduce:transition-none"
+          className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-accent/10 text-accent transition-[transform,background-color,color,border-color] duration-300 group-hover:scale-105 group-hover:border-accent/30 group-hover:bg-accent group-hover:text-white motion-reduce:transition-none"
         >
           <Icon className="h-5 w-5" />
         </div>
 
-        {/* Information */}
+        {/* Content */}
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-muted">
+          <p className="text-[10px] font-bold uppercase tracking-[0.18em] text-muted">
             {label}
           </p>
 
@@ -482,6 +495,10 @@ function ContactCard({ item, copied, onCopy }) {
           >
             {value}
           </a>
+
+          <p className="mt-1 text-xs text-muted">
+            {description}
+          </p>
         </div>
 
         {/* Action */}
@@ -507,55 +524,51 @@ function ContactCard({ item, copied, onCopy }) {
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Social Links
-// --------------------------------------------------
+// ==================================================
 
 function SocialsCard() {
   return (
     <m.div variants={fadeUp}>
-      <Card className="rounded-2xl border border-default bg-surface p-5 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-accent/30 hover:shadow-md sm:p-6">
+      <Card
+        className={`group p-5 sm:p-6 ${CARD_BASE} ${CARD_HOVER}`}
+      >
         <div className="flex items-center justify-between gap-3">
           <div>
-            <h3 className="text-base font-semibold text-strong">
+            <h3 className="text-base font-bold text-strong">
               Find me online
             </h3>
 
             <p className="mt-1 text-sm leading-6 text-muted">
-              Let's connect and stay in touch.
+              Connect with me across platforms.
             </p>
           </div>
 
-          <span
-            aria-hidden="true"
-            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-accent/10 text-accent"
-          >
-            <FiExternalLink className="h-5 w-5" />
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-default bg-canvas text-muted transition-colors duration-300 group-hover:border-accent/30 group-hover:text-accent">
+            <FiArrowUpRight className="h-5 w-5" />
           </span>
         </div>
 
-        <ul
-          aria-label="Social links"
-          className="mt-5 flex flex-wrap items-center gap-3"
-        >
+        <ul className="mt-5 flex items-center gap-3">
           {SOCIALS.map(({ label, href, icon: Icon }) => {
-            const isExternal = !href.startsWith("mailto:");
+            const external = !href.startsWith("mailto:");
 
             return (
               <li key={label}>
                 <a
                   href={href}
-                  target={isExternal ? "_blank" : undefined}
-                  rel={isExternal ? "noopener noreferrer" : undefined}
+                  target={external ? "_blank" : undefined}
+                  rel={external ? "noopener noreferrer" : undefined}
                   aria-label={
-                    isExternal
+                    external
                       ? `${label} (opens in a new tab)`
                       : label
                   }
                   title={label}
-                  className={`inline-flex h-11 w-11 items-center justify-center rounded-xl border border-default bg-canvas text-muted shadow-sm transition-[transform,border-color,background-color,color] duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-accent/10 hover:text-accent motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
+                  className={`group/social inline-flex h-11 w-11 items-center justify-center rounded-xl border border-default bg-canvas text-muted transition-[transform,border-color,background-color,color,box-shadow] duration-300 hover:-translate-y-1 hover:border-accent/40 hover:bg-accent/10 hover:text-accent hover:shadow-md motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
                 >
-                  <Icon className="h-[19px] w-[19px]" />
+                  <Icon className="h-[19px] w-[19px] transition-transform duration-300 group-hover/social:scale-110 motion-reduce:transition-none" />
                 </a>
               </li>
             );
@@ -566,9 +579,71 @@ function SocialsCard() {
   );
 }
 
-// --------------------------------------------------
+// ==================================================
+// Contact Information Panel
+// ==================================================
+
+function ContactPanel({ copied, onCopy }) {
+  return (
+    <div className="flex min-w-0 flex-col gap-4">
+      {/* Intro */}
+      <m.div
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="visible"
+        viewport={viewport}
+        className="px-1 pb-1"
+      >
+        <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted">
+          <FiTerminal className="h-4 w-4 text-accent" />
+          <span>Contact Information</span>
+        </div>
+
+        <h3 className="mt-3 text-xl font-bold tracking-tight text-strong sm:text-2xl">
+          Let's talk about your next idea.
+        </h3>
+
+        <p className="mt-2 max-w-md text-sm leading-7 text-muted">
+          Whether it's a collaboration, an opportunity, or a
+          simple conversation, feel free to reach out.
+        </p>
+      </m.div>
+
+      {/* Contact Methods */}
+      <m.ul
+        variants={staggerContainer}
+        initial="hidden"
+        whileInView="visible"
+        viewport={viewport}
+        className="flex flex-col gap-3"
+      >
+        {CONTACTS.map((item) => (
+          <ContactCard
+            key={item.label}
+            item={item}
+            copied={copied}
+            onCopy={onCopy}
+          />
+        ))}
+      </m.ul>
+
+      {/* Socials */}
+      <m.div
+        variants={fadeUp}
+        initial="hidden"
+        whileInView="visible"
+        viewport={viewport}
+        className="mt-auto"
+      >
+        <SocialsCard />
+      </m.div>
+    </div>
+  );
+}
+
+// ==================================================
 // Form Field
-// --------------------------------------------------
+// ==================================================
 
 function Field({
   id,
@@ -634,65 +709,62 @@ function Field({
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Submit Button
-// --------------------------------------------------
+// ==================================================
 
 const SUBMIT_STATES = {
   idle: {
     label: "Send Message",
     icon: FiSend,
-    tone:
-      "from-blue-600 to-indigo-600 " +
-      "shadow-[0_6px_20px_-5px_rgba(37,99,235,0.5)] " +
-      "hover:shadow-[0_12px_28px_-5px_rgba(37,99,235,0.6)]",
+    style:
+      "from-blue-600 to-indigo-600 shadow-[0_6px_20px_-5px_rgba(37,99,235,0.45)] hover:shadow-[0_12px_28px_-5px_rgba(37,99,235,0.55)]",
   },
 
   loading: {
     label: "Sending Message...",
     icon: null,
-    tone: "from-blue-600 to-indigo-600",
+    style: "from-blue-600 to-indigo-600",
   },
 
   success: {
     label: "Message Sent",
     icon: FiCheck,
-    tone:
-      "from-emerald-600 to-teal-600 " +
-      "shadow-[0_6px_20px_-5px_rgba(5,150,105,0.4)]",
+    style: "from-emerald-600 to-teal-600",
   },
 
   error: {
     label: "Try Again",
     icon: FiRefreshCw,
-    tone:
-      "from-red-600 to-rose-600 " +
-      "shadow-[0_6px_20px_-5px_rgba(220,38,38,0.4)]",
+    style: "from-red-600 to-rose-600",
   },
 };
 
 function SubmitButton({ state }) {
-  const {
-    label,
-    icon: Icon,
-    tone,
-  } = SUBMIT_STATES[state];
+  const { label, icon: Icon, style } = SUBMIT_STATES[state];
 
-  const isDisabled =
-    state === "loading" || state === "success";
+  const disabled = state === "loading" || state === "success";
 
   return (
     <button
       type="submit"
-      disabled={isDisabled}
-      className={`group relative inline-flex min-h-12 w-full items-center justify-center gap-2 overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r px-7 text-sm font-semibold text-white transition-[transform,box-shadow,opacity] duration-300 ease-out sm:w-auto sm:min-w-44 ${
-        tone
+      disabled={disabled}
+      className={`group relative inline-flex h-12 w-full items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-gradient-to-r px-7 text-sm font-semibold text-white transition-[transform,box-shadow] duration-300 ease-out sm:w-auto sm:min-w-44 ${
+        style
       } ${
-        isDisabled
+        disabled
           ? "cursor-not-allowed opacity-90"
           : "hover:-translate-y-0.5 active:translate-y-0 active:scale-[0.98]"
       } motion-reduce:transition-none motion-reduce:hover:translate-y-0 ${FOCUS_RING}`}
     >
+      {/* Hover highlight */}
+      {!disabled && (
+        <span
+          aria-hidden="true"
+          className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/15 to-transparent transition-transform duration-700 group-hover:translate-x-full motion-reduce:hidden"
+        />
+      )}
+
       <AnimatePresence mode="wait" initial={false}>
         <m.span
           key={state}
@@ -700,7 +772,7 @@ function SubmitButton({ state }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -5 }}
           transition={{ duration: 0.15 }}
-          className="inline-flex items-center gap-2"
+          className="relative z-10 inline-flex items-center gap-2"
         >
           {state === "loading" ? (
             <span
@@ -718,9 +790,9 @@ function SubmitButton({ state }) {
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Form Status
-// --------------------------------------------------
+// ==================================================
 
 function FormStatus({ status }) {
   return (
@@ -766,12 +838,12 @@ function FormStatus({ status }) {
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Contact Form
-// --------------------------------------------------
+// ==================================================
 
 function ContactForm({ uid }) {
-  const formHeadingId = `${uid}-form-heading`;
+  const headingId = `${uid}-form-heading`;
 
   const [form, setForm] = useState(initialForm);
   const [errors, setErrors] = useState({});
@@ -789,7 +861,7 @@ function ContactForm({ uid }) {
   }, []);
 
   // ----------------------------------------------
-  // Handle Input Changes
+  // Input Change
   // ----------------------------------------------
 
   const handleChange = (event) => {
@@ -815,7 +887,7 @@ function ContactForm({ uid }) {
   };
 
   // ----------------------------------------------
-  // Handle Field Blur
+  // Input Blur
   // ----------------------------------------------
 
   const handleBlur = (event) => {
@@ -833,7 +905,7 @@ function ContactForm({ uid }) {
   };
 
   // ----------------------------------------------
-  // Submit Form
+  // Submit
   // ----------------------------------------------
 
   const handleSubmit = async (event) => {
@@ -997,39 +1069,52 @@ function ContactForm({ uid }) {
   // ----------------------------------------------
 
   return (
-    <Card className="h-full rounded-2xl border border-default bg-surface p-5 shadow-sm transition-[border-color,box-shadow] duration-300 hover:border-accent/20 hover:shadow-md sm:p-7 lg:p-8">
+    <Card
+      className={`relative h-full overflow-hidden p-5 sm:p-7 lg:p-8 ${CARD_BASE} transition-[border-color,box-shadow] duration-300 hover:border-accent/25 hover:shadow-md`}
+    >
+      {/* Top accent */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-accent/50 to-transparent"
+      />
+
       <form
         onSubmit={handleSubmit}
         noValidate
-        aria-labelledby={formHeadingId}
+        aria-labelledby={headingId}
         aria-busy={isSubmitting}
       >
-        {/* Form Heading */}
-        <div>
-          <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-              <FiMail className="h-5 w-5" />
+        {/* Form Header */}
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-accent/15 bg-accent/10 text-accent">
+              <FiTerminal className="h-5 w-5" />
             </span>
 
-            <div>
+            <div className="min-w-0">
               <h3
-                id={formHeadingId}
+                id={headingId}
                 className="text-lg font-bold tracking-tight text-strong sm:text-xl"
               >
                 Send a Message
               </h3>
 
               <p className="mt-0.5 text-xs text-muted sm:text-sm">
-                I'll get back to you as soon as possible.
+                I'd love to hear from you.
               </p>
             </div>
           </div>
 
-          <div
-            aria-hidden="true"
-            className="mt-6 h-px bg-default"
-          />
+          <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-default bg-canvas px-2.5 py-1.5 text-[10px] font-medium text-muted sm:text-xs">
+            <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+            Direct Message
+          </span>
         </div>
+
+        <div
+          aria-hidden="true"
+          className="my-6 h-px bg-default"
+        />
 
         {/* Honeypot */}
         <div
@@ -1049,8 +1134,8 @@ function ContactForm({ uid }) {
           </label>
         </div>
 
-        {/* Fields */}
-        <div className="mt-6 space-y-5">
+        {/* Form Fields */}
+        <div className="space-y-5">
           <div className="grid gap-5 sm:grid-cols-2">
             <Field {...fieldProps("name")} />
 
@@ -1062,25 +1147,33 @@ function ContactForm({ uid }) {
           <Field {...fieldProps("message")} />
         </div>
 
-        {/* Submit */}
+        {/* Submit Area */}
         <div className="mt-7 flex flex-col gap-4 border-t border-default pt-6 sm:flex-row sm:items-center">
           <SubmitButton state={submitState} />
 
           <FormStatus status={status} />
         </div>
+
+        {/* Privacy Note */}
+        <p className="mt-5 flex items-center gap-2 text-xs leading-5 text-muted">
+          <FiCheckCircle className="h-3.5 w-3.5 shrink-0 text-accent" />
+          Your information will only be used to respond to your message.
+        </p>
       </form>
     </Card>
   );
 }
 
-// --------------------------------------------------
+// ==================================================
 // Main Contact Section
-// --------------------------------------------------
+// ==================================================
 
 export default function Contact({ id = "contact" }) {
   const uid = useId();
 
   const [copied, copy] = useCopyToClipboard();
+
+  const shouldReduceMotion = useReducedMotion();
 
   return (
     <MotionConfig reducedMotion="user">
@@ -1091,65 +1184,44 @@ export default function Contact({ id = "contact" }) {
       >
         <div className="mx-auto max-w-6xl">
 
-          {/* Section Header */}
+          {/* Section Heading */}
           <SectionHeader />
 
           {/* Main Layout */}
-          <div className="grid items-stretch gap-5 sm:gap-6 lg:grid-cols-12">
+          <div className="grid items-stretch gap-6 lg:grid-cols-12 lg:gap-8">
 
-            {/* ---------------------------------- */}
-            {/* Left: Contact Information */}
-            {/* ---------------------------------- */}
-
-            <div className="flex min-w-0 flex-col gap-4 lg:col-span-5">
-
-              {/* Contact Cards */}
-              <m.ul
-                variants={headerVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={viewport}
-                className="flex flex-col gap-4"
-              >
-                {CONTACTS.map((item) => (
-                  <ContactCard
-                    key={item.label}
-                    item={item}
-                    copied={copied}
-                    onCopy={copy}
-                  />
-                ))}
-              </m.ul>
-
-              {/* Social Links */}
-              <m.div
-                variants={cardVariants}
-                initial="hidden"
-                whileInView="visible"
-                viewport={viewport}
-                className="mt-auto"
-              >
-                <SocialsCard />
-              </m.div>
-            </div>
-
-            {/* ---------------------------------- */}
-            {/* Right: Contact Form */}
-            {/* ---------------------------------- */}
-
+            {/* Left Column */}
             <m.div
-              variants={cardVariants}
-              custom={1}
+              variants={fadeUp}
+              initial="hidden"
+              whileInView="visible"
+              viewport={viewport}
+              className="min-w-0 lg:col-span-5"
+            >
+              <ContactPanel
+                copied={copied}
+                onCopy={copy}
+              />
+            </m.div>
+
+            {/* Right Column */}
+            <m.div
+              variants={fadeUp}
               initial="hidden"
               whileInView="visible"
               viewport={viewport}
               className="min-w-0 lg:col-span-7"
+              transition={
+                shouldReduceMotion
+                  ? { duration: 0 }
+                  : { duration: 0.6, ease: EASE, delay: 0.08 }
+              }
             >
               <ContactForm uid={uid} />
             </m.div>
           </div>
 
-          {/* Screen Reader Copy Feedback */}
+          {/* Screen Reader Feedback */}
           <p
             role="status"
             aria-live="polite"
