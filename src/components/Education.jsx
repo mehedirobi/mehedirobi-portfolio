@@ -15,10 +15,7 @@ import {
 
 import { Card, Section } from "./UI";
 
-// --------------------------------------------------
 // Content
-// --------------------------------------------------
-
 const EDUCATION = {
   degree: "Diploma in Computer Science & Technology",
   shortDegree: "Computer Science & Technology (CST)",
@@ -30,10 +27,7 @@ const EDUCATION = {
   level: "Diploma",
 };
 
-// --------------------------------------------------
 // Animation
-// --------------------------------------------------
-
 const EASE = [0.22, 1, 0.36, 1];
 
 const containerVariants = {
@@ -60,10 +54,7 @@ const fadeUp = {
   },
 };
 
-// --------------------------------------------------
 // Section Header
-// --------------------------------------------------
-
 function SectionHeader() {
   return (
     <m.header
@@ -99,10 +90,7 @@ function SectionHeader() {
   );
 }
 
-// --------------------------------------------------
 // Meta Item
-// --------------------------------------------------
-
 function MetaItem({ icon: Icon, label, children }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
@@ -126,10 +114,7 @@ function MetaItem({ icon: Icon, label, children }) {
   );
 }
 
-// --------------------------------------------------
 // Education Card
-// --------------------------------------------------
-
 function EducationCard() {
   const headingId = useId();
 
@@ -227,10 +212,7 @@ function EducationCard() {
   );
 }
 
-// --------------------------------------------------
 // Main Education Section
-// --------------------------------------------------
-
 export default function Education({ id = "education" }) {
   const shouldReduceMotion = useReducedMotion();
 
