@@ -1,3 +1,4 @@
+
 export const projectData = [
   {
     id: 1,
@@ -5,91 +6,132 @@ export const projectData = [
     category: "fullstack",
     featured: true,
     description:
-      "A full-stack turf booking platform where users can discover sports venues and reserve available playing slots.",
-    image: "/projects/optimized/khelaro-960.webp",
-    imageSrcSet:
-      "/projects/optimized/khelaro-480.webp 480w, /projects/optimized/khelaro-960.webp 960w",
-    imageWidth: 960,
-    imageHeight: 428,
-    tech: ["React", "Tailwind CSS", "Node.js", "Express.js", "MongoDB"],
+      "A full-stack turf booking platform that allows users to discover sports venues, explore available slots, and reserve playing sessions.",
+    image: "/projects/khelaro.webp",
+    tech: [
+      "React",
+      "Tailwind CSS",
+      "Node.js",
+      "Express.js",
+      "MongoDB",
+    ],
     links: {
       live: "https://khelaro-project.netlify.app/",
       client: "https://github.com/mehedirobi/khelaro",
       server: "https://github.com/mehedirobi/khelaro-server",
     },
   },
+
   {
     id: 2,
     name: "UrbanFix",
     category: "fullstack",
     featured: true,
     description:
-      "A civic issue reporting and management platform for reporting and tracking community problems with authentication and protected workflows.",
-    image: "/projects/optimized/urban-fix-960.webp",
-    imageSrcSet:
-      "/projects/optimized/urban-fix-480.webp 480w, /projects/optimized/urban-fix-960.webp 960w",
-    imageWidth: 960,
-    imageHeight: 420,
-    tech: ["React", "Tailwind CSS", "Node.js", "Express.js", "MongoDB", "Firebase"],
+      "A civic issue reporting platform where citizens can report infrastructure problems, track complaints, and contribute to improving their communities.",
+    image: "/projects/urbanfix.webp",
+    tech: [
+      "React",
+      "Tailwind CSS",
+      "Node.js",
+      "Express.js",
+      "MongoDB",
+      "Firebase",
+    ],
     links: {
       live: "https://urbanfix-project-01.netlify.app/",
       client: "https://github.com/mehedirobi/urbanfix",
       server: "https://github.com/mehedirobi/urbanfix-server",
     },
   },
+
   {
     id: 3,
+    name: "GadgetGoods",
+    category: "fullstack",
+    featured: true,
+    description:
+      "An electronics e-commerce platform featuring product discovery, advanced filtering, shopping cart, wishlist, promotional offers, pre-orders, and user authentication.",
+    image: "/projects/gadget-goods.webp",
+    tech: [
+      "React",
+      "Vite",
+      "Tailwind CSS",
+      "Node.js",
+      "Express.js",
+      "MongoDB",
+      "Firebase Authentication",
+    ],
+    links: {
+      live: "https://gadget-goods.netlify.app/",
+      client: "https://github.com/mehedirobi/gadget-goods",
+      server: "https://github.com/mehedirobi/gadget-goods-server",
+    },
+  },
+
+  {
+    id: 4,
     name: "PawMart",
     category: "fullstack",
     featured: true,
     description:
-      "A pet adoption and supplies marketplace with authentication, listing management, ordering workflows, and downloadable PDF reports.",
-    image: "/projects/optimized/pawmart-960.webp",
-    imageSrcSet:
-      "/projects/optimized/pawmart-480.webp 480w, /projects/optimized/pawmart-960.webp 960w",
-    imageWidth: 960,
-    imageHeight: 420,
-    tech: ["React", "Tailwind CSS", "Node.js", "Express.js", "MongoDB", "Firebase"],
+      "A pet adoption and supplies marketplace where users can discover pets, explore products, manage listings, and access personalized features.",
+    image: "/projects/pawmart.webp",
+    tech: [
+      "React",
+      "Tailwind CSS",
+      "Node.js",
+      "Express.js",
+      "MongoDB",
+      "Firebase",
+    ],
     links: {
       live: "https://pawmart-project-01.netlify.app/",
       client: "https://github.com/mehedirobi/pawmart",
       server: "https://github.com/mehedirobi/pawmart-server",
     },
   },
+
   {
-  id: 4,
-  name: "ToyVerse",
-  category: "frontend",
-  featured: true,
-  description:
-    "A playful and interactive toy store website featuring a dynamic homepage, toy details, Firebase authentication, protected routes, and personalized user features.",
-  image: "/projects/optimized/toyverse-960.webp",
-  imageSrcSet:
-    "/projects/optimized/toyverse-480.webp 480w, /projects/optimized/toyverse-960.webp 960w",
-  imageWidth: 960,
-  imageHeight: 420,
-  tech: ["React", "Tailwind CSS", "Firebase", "React Router", "Swiper", "React Helmet"],
-  links: {
-    live: "https://toyverse-project-01.netlify.app/",
-    client: "https://github.com/mehedirobi/toyverse",
+    id: 5,
+    name: "ToyVerse",
+    category: "frontend",
+    featured: false,
+    description:
+      "An interactive toy store website featuring toy discovery, product details, Firebase authentication, protected routes, and personalized user experiences.",
+    image: "/projects/toyverse.webp",
+    tech: [
+      "React",
+      "Tailwind CSS",
+      "Firebase",
+      "React Router",
+      "Swiper",
+      "React Helmet",
+    ],
+    links: {
+      live: "https://toyverse-project-01.netlify.app/",
+      client: "https://github.com/mehedirobi/toyverse",
+    },
   },
-},
-{
-  id: 5,
-  name: "Hero App",
-  category: "frontend",
-  featured: true,
-  description:
-    "A modern web application hub where users can discover, install, and uninstall web apps from a centralized platform with search functionality and a responsive interface.",
-  image: "/projects/optimized/hero-app-960.webp",
-  imageSrcSet:
-    "/projects/optimized/hero-app-480.webp 480w, /projects/optimized/hero-app-960.webp 960w",
-  imageWidth: 960,
-  imageHeight: 420,
-  tech: ["React", "JavaScript", "Tailwind CSS", "Vite", "Local Storage"],
-  links: {
-    live: "https://hero-io-web-app-01.netlify.app/",
-    client: "https://github.com/mehedirobi/hero-web-app",
+
+  {
+    id: 6,
+    name: "Hero App",
+    category: "frontend",
+    featured: false,
+    description:
+      "A web application discovery platform where users can explore, search, install, and uninstall applications with a responsive interface and persistent local storage.",
+    image: "/projects/hero-app.webp",
+    tech: [
+      "React",
+      "JavaScript",
+      "Tailwind CSS",
+      "Vite",
+      "Local Storage",
+    ],
+    links: {
+      live: "https://hero-io-web-app-01.netlify.app/",
+      client: "https://github.com/mehedirobi/hero-web-app",
+    },
   },
-},
 ];
