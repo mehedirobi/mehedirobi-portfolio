@@ -28,7 +28,7 @@ const HERO = {
   ],
 
   description:
-    "I'm Mehedi Hasan Robi, an aspiring Software Engineer from Dhaka, Bangladesh, currently pursuing a Diploma in Computer Science & Technology. I build responsive, user-focused web applications using JavaScript, React, and Node.js. I'm passionate about clean code, problem-solving, and continuously improving my software engineering skills.",
+    "I'm Mehedi Robi, an aspiring Software Engineer from Dhaka, Bangladesh, currently pursuing a Diploma in Computer Science & Technology. I build responsive, user-focused web applications using JavaScript, React, and Node.js. I'm passionate about clean code, problem-solving, and continuously improving my software engineering skills.",
 
   image:
     "/projects/optimized/mehedi-robi-professional-800.webp",
