@@ -21,7 +21,7 @@ const HERO = {
   name: "Mehedi Robi",
 
   roles: [
-    "Software Engineer",
+    "Aspiring Software Engineer",
     "Full-Stack Developer",
     "MERN Stack Developer",
     "Front-End Developer",
