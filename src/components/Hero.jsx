@@ -21,14 +21,13 @@ const HERO = {
   name: "Mehedi Robi",
 
   roles: [
+    "MERN Stack Developer",
     "Aspiring Software Engineer",
     "Full-Stack Developer",
-    "MERN Stack Developer",
-    "Front-End Developer",
   ],
 
   description:
-    "I'm Mehedi Robi, an aspiring Software Engineer from Dhaka, Bangladesh, currently pursuing a Diploma in Computer Science & Technology. I build responsive, user-focused web applications using JavaScript, React, and Node.js. I'm passionate about clean code, problem-solving, and continuously improving my software engineering skills.",
+    "I'm Mehedi Robi, a MERN Stack Developer and Aspiring Software Engineer from Dhaka, Bangladesh. I build responsive, scalable, and user-focused web applications using MongoDB, Express.js, Node.js, React.js and Next.js. Passionate about problem-solving, clean code, and building practical solutions through continuous learning and development.",
 
   image:
     "/projects/optimized/mehedi-robi-professional-800.webp",
